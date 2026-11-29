@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alolegliz-v15';
+const CACHE_NAME = 'alolegliz-v18';
 const ASSETS = [
   '/',
   '/manifest.json',
@@ -6,7 +6,7 @@ const ASSETS = [
   '/enregistrement.html',
   '/organigramme.html',
   '/images/Logo.jpeg',
-  '/images/nixon-dieudonne.jpg',
+  '/images/ID.jpg',
   'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap',
   'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2000&q=85'
 ];

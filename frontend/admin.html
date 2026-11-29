@@ -113,6 +113,20 @@
     tbody tr:last-child td{border-bottom:none}
     .pill{display:inline-block;font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(38,122,114,.12);color:var(--teal-dark)}
     .pill.draft{background:rgba(214,168,79,.18);color:#8a6a1f}
+    .pill.paid{background:rgba(38,122,114,.16);color:#1e625c}
+    .pill.refused{background:rgba(192,57,43,.12);color:#a5301f}
+    .payment-admin{margin-top:22px;padding-top:22px;border-top:1px solid var(--line)}
+    .payment-admin-card{border:1px solid var(--line);border-radius:12px;background:#faf9f5;padding:18px}
+    .payment-admin-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+    .payment-admin-head h4{font:600 1.05rem var(--serif);color:var(--navy);margin:0}
+    .payment-admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;font-size:.86rem}
+    .payment-admin-grid span{display:block;color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em}
+    .payment-admin-grid strong{color:var(--navy);word-break:break-word}
+    .payment-admin-note{margin-top:14px;padding:12px;border-radius:8px;background:rgba(214,168,79,.10);color:#725719;font-size:.84rem}
+    .payment-review{margin-top:16px;display:grid;gap:10px}
+    .payment-review textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;background:white}
+    .payment-review-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+    @media(max-width:640px){.payment-admin-grid{grid-template-columns:1fr}}
     .row-actions{display:flex;gap:6px;flex-wrap:wrap}
     .mini{padding:7px 12px;font-size:.78rem;border-radius:8px}
     .empty{padding:44px 18px;text-align:center;color:var(--muted)}
@@ -210,6 +224,7 @@
         <div class="k">Total FEMOL</div>
         <div class="v" id="statFemol">—</div>
         <div class="chips" id="statTypes"></div>
+        <div class="chips" id="statPayments"></div>
       </div>
       <div class="stat">
         <div class="k">Événements</div>
@@ -259,6 +274,16 @@
               <option>Grand'Anse</option><option>Nippes</option><option>Diaspora</option>
             </select>
           </div>
+          <div class="field">
+            <label for="fPayment">Paiement</label>
+            <select id="fPayment">
+              <option value="">Tous</option>
+              <option value="en_attente">En attente</option>
+              <option value="en_verification">À vérifier</option>
+              <option value="paye">Payé</option>
+              <option value="refuse">Refusé</option>
+            </select>
+          </div>
           <button class="btn" id="searchBtn">Rechercher</button>
           <button class="btn ghost" id="resetBtn">Réinitialiser</button>
           <button class="btn gold" id="exportBtn">⬇ Export CSV</button>
@@ -269,11 +294,11 @@
             <thead>
               <tr>
                 <th>#</th><th>Nom</th><th>Type</th><th>Ville</th><th>Département</th>
-                <th>Téléphone</th><th>Créé</th><th>Actions</th>
+                <th>Téléphone</th><th>Créé</th><th>Paiement</th><th>Actions</th>
               </tr>
             </thead>
             <tbody id="femolBody">
-              <tr><td colspan="8" class="skeleton">Chajman…</td></tr>
+              <tr><td colspan="9" class="skeleton">Chajman…</td></tr>
             </tbody>
           </table>
         </div>
@@ -327,7 +352,7 @@
       <h3 id="femolModalTitle">Ficha FEMOL</h3>
       <button class="modal-close" data-close="femolModal">✕</button>
     </div>
-    <div class="modal-body"><form id="femolForm"><div class="form-grid" id="femolFields"></div></form></div>
+    <div class="modal-body"><form id="femolForm"><div class="form-grid" id="femolFields"></div></form><div class="payment-admin" id="femolPayment"></div></div>
     <div class="modal-foot">
       <button class="btn ghost" data-close="femolModal">Anile</button>
       <button class="btn" id="femolSaveBtn">Sove chanjman yo</button>
@@ -389,6 +414,9 @@ function esc(value) {
   return String(value).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
 const TYPE_LABELS = { eglise:'Église', mission:'Mission', ecole:'École', universite:'Université', entreprise:'Entreprise', ligue:'Ligue de pasteur', organisation:'Organisation', federation:'Fédération' };
+const PAYMENT_STATUS_LABELS = { en_attente:'En attente', en_verification:'À vérifier', paye:'Payé', refuse:'Refusé' };
+const PAYMENT_STATUS_CLASSES = { en_attente:'draft', en_verification:'', paye:'paid', refuse:'refused' };
+const PAYMENT_METHOD_LABELS = { moncash:'MonCash', zelle:'Zelle' };
 const EVENT_TYPE_LABELS = { conference:'Conférence', jeune:'Jeûne', formation:'Formation', campagne:'Campagne', retraite:'Retraite', autre:'Autre' };
 
 /* ═══════════ Schémas de formulaires ═══════════ */
@@ -546,6 +574,12 @@ async function loadStats() {
     document.getElementById('statTypes').innerHTML = data.by_type.map(t =>
       `<span class="chip">${esc(TYPE_LABELS[t.type_femol] || t.type_femol)} · ${t.c}</span>`).join('') ||
       '<span class="chip">Pa gen done</span>';
+    const payments = data.payment_counts || {};
+    document.getElementById('statPayments').innerHTML = [
+      `<span class="chip gold">À vérifier · ${payments.en_verification || 0}</span>`,
+      `<span class="chip">Payé · ${payments.paye || 0}</span>`,
+      `<span class="chip gold">En attente · ${payments.en_attente || 0}</span>`
+    ].join('');
     document.getElementById('statDepts').innerHTML = data.by_departement.slice(0, 8).map(d =>
       `<span class="chip gold">${esc(d.departement)} · ${d.c}</span>`).join('') ||
       '<span class="chip gold">Pa gen done</span>';
@@ -561,14 +595,15 @@ async function loadFemol(page) {
     per_page: 25,
     q: document.getElementById('q').value.trim(),
     type: document.getElementById('fType').value,
-    departement: document.getElementById('fDept').value
+    departement: document.getElementById('fDept').value,
+    payment_status: document.getElementById('fPayment').value
   });
   const body = document.getElementById('femolBody');
-  body.innerHTML = '<tr><td colspan="8" class="skeleton">Chajman…</td></tr>';
+  body.innerHTML = '<tr><td colspan="9" class="skeleton">Chajman…</td></tr>';
   try {
     const data = await api('/api/admin/femol?' + params.toString());
     if (!data.items.length) {
-      body.innerHTML = '<tr><td colspan="8" class="empty">Pa gen okenn enskripsyon FEMOL.</td></tr>';
+      body.innerHTML = '<tr><td colspan="9" class="empty">Pa gen okenn enskripsyon FEMOL.</td></tr>';
     } else {
       body.innerHTML = data.items.map(item => `
         <tr>
@@ -579,8 +614,10 @@ async function loadFemol(page) {
           <td>${esc(item.departement)}</td>
           <td>${esc(item.telephone)}</td>
           <td>${esc((item.created_at || '').slice(0, 16))}</td>
+          <td><span class="pill ${PAYMENT_STATUS_CLASSES[item.payment_status] || 'draft'}">${esc(PAYMENT_STATUS_LABELS[item.payment_status] || item.payment_status || 'En attente')}</span></td>
           <td class="row-actions">
             <button class="btn mini" data-view="${item.id}">Ouvrir</button>
+            <button class="btn mini" data-pay="${item.id}">Paiement</button>
             <button class="btn danger mini" data-del="${item.id}" data-nom="${esc(item.nom)}">Efase</button>
           </td>
         </tr>`).join('');
@@ -591,14 +628,16 @@ async function loadFemol(page) {
     document.getElementById('prevBtn').disabled = data.page <= 1;
     document.getElementById('nextBtn').disabled = to >= data.total;
   } catch (err) {
-    if (err.message !== 'unauth') body.innerHTML = `<tr><td colspan="8" class="empty">${esc(err.message)}</td></tr>`;
+    if (err.message !== 'unauth') body.innerHTML = `<tr><td colspan="9" class="empty">${esc(err.message)}</td></tr>`;
   }
 }
 
 document.getElementById('femolBody').addEventListener('click', (e) => {
   const viewBtn = e.target.closest('[data-view]');
+  const payBtn = e.target.closest('[data-pay]');
   const delBtn = e.target.closest('[data-del]');
   if (viewBtn) openFemol(Number(viewBtn.dataset.view));
+  if (payBtn) openFemol(Number(payBtn.dataset.pay));
   if (delBtn) removeFemol(Number(delBtn.dataset.del), delBtn.dataset.nom);
 });
 
@@ -608,6 +647,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   document.getElementById('q').value = '';
   document.getElementById('fType').value = '';
   document.getElementById('fDept').value = '';
+  document.getElementById('fPayment').value = '';
   loadFemol(1);
 });
 document.getElementById('prevBtn').addEventListener('click', () => loadFemol(femolPage - 1));
@@ -625,6 +665,7 @@ async function openFemol(id) {
     currentFemolId = id;
     document.getElementById('femolModalTitle').textContent = 'Ficha FEMOL #' + id;
     buildFields(femolFields, FEMOL_SCHEMA, data.item);
+    renderFemolPayment(data.item);
     femolModal.classList.add('show');
   } catch (err) { toast(err.message, 'error'); }
 }
@@ -643,6 +684,63 @@ document.getElementById('femolSaveBtn').addEventListener('click', async () => {
   } catch (err) {
     if (err.message !== 'unauth') toast(err.message, 'error');
   } finally { btn.disabled = false; }
+});
+
+function renderFemolPayment(item) {
+  const container = document.getElementById('femolPayment');
+  const status = item.payment_status || 'en_attente';
+  const method = PAYMENT_METHOD_LABELS[item.payment_method] || item.payment_method || '—';
+  const amount = new Intl.NumberFormat('fr-FR').format(item.payment_amount || 5000);
+  let html = `
+    <div class="payment-admin-card">
+      <div class="payment-admin-head">
+        <h4>Paiement et confirmation de l'inscription</h4>
+        <span class="pill ${PAYMENT_STATUS_CLASSES[status] || 'draft'}">${esc(PAYMENT_STATUS_LABELS[status] || status)}</span>
+      </div>
+      <div class="payment-admin-grid">
+        <div><span>Montant</span><strong>${amount} HTG</strong></div>
+        <div><span>Méthode</span><strong>${esc(method)}</strong></div>
+        <div><span>Référence</span><strong>${esc(item.payment_reference || '—')}</strong></div>
+        <div><span>Déclaré le</span><strong>${esc(item.payment_submitted_at || '—')}</strong></div>
+        <div><span>Vérifié le</span><strong>${esc(item.payment_reviewed_at || '—')}</strong></div>
+        <div><span>Preuve</span><strong>${item.payment_proof ? `<a href="${esc(item.payment_proof)}" target="_blank" rel="noopener">Ouvrir la capture ↗</a>` : '—'}</strong></div>
+      </div>
+      ${item.payment_note ? `<div class="payment-admin-note"><strong>Note du payeur :</strong> ${esc(item.payment_note)}</div>` : ''}
+      ${item.payment_admin_note ? `<div class="payment-admin-note"><strong>Note de vérification :</strong> ${esc(item.payment_admin_note)}</div>` : ''}
+    </div>`;
+  if (status === 'en_verification') {
+    html += `
+      <div class="payment-review">
+        <textarea id="paymentReviewNote" placeholder="Note interne de vérification (facultatif)" maxlength="500"></textarea>
+        <div class="payment-review-actions">
+          <button class="btn danger mini" data-pay-reject>Refuser le paiement</button>
+          <button class="btn mini" data-pay-verify>Confirmer l'inscription</button>
+        </div>
+      </div>`;
+  }
+  container.innerHTML = html;
+}
+
+document.getElementById('femolPayment').addEventListener('click', async (e) => {
+  const verifyBtn = e.target.closest('[data-pay-verify]');
+  const rejectBtn = e.target.closest('[data-pay-reject]');
+  if (!verifyBtn && !rejectBtn) return;
+  const action = verifyBtn ? 'verify' : 'reject';
+  if (action === 'reject' && !confirm('Refuser ce paiement ?')) return;
+  const noteEl = document.getElementById('paymentReviewNote');
+  const note = noteEl ? noteEl.value.trim() : '';
+  try {
+    await api('/api/admin/femol/' + currentFemolId + '/payment', {
+      method: 'POST',
+      body: JSON.stringify({ action, note })
+    });
+    toast(action === 'verify' ? 'Inscription confirmée après paiement.' : 'Paiement refusé.', 'ok');
+    await openFemol(currentFemolId);
+    loadFemol();
+    loadStats();
+  } catch (err) {
+    if (err.message !== 'unauth') toast(err.message, 'error');
+  }
 });
 
 async function removeFemol(id, nom) {

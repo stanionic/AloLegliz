@@ -89,6 +89,21 @@
     .pay-card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
     .pay-name{font-size:.74rem;text-transform:uppercase;letter-spacing:.12em;color:var(--teal);font-weight:700}
     .pay-number{font:600 1.15rem var(--serif);color:var(--navy);letter-spacing:.03em}
+    .checkout-panel{display:none;margin-top:28px;padding:28px;border:1px solid #d9e5df;border-radius:14px;background:#f4f8f5}
+    .checkout-head{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+    .checkout-icon{width:48px;height:48px;border-radius:50%;background:#e8f1ed;display:grid;place-items:center;font-size:1.35rem;flex-shrink:0}
+    .checkout-head h3{font:600 1.35rem var(--serif);color:var(--navy);margin:0 0 3px}
+    .checkout-head p{margin:0;color:var(--muted);font-size:.86rem}
+    .checkout-amount{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;margin-bottom:16px;border-radius:10px;background:var(--navy);color:white}
+    .checkout-amount span{font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:#c8d8d8}
+    .checkout-amount strong{font:600 1.45rem var(--serif);color:#e7c278}
+    .payment-form{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
+    .payment-form .button{width:100%;margin-top:8px;padding:15px}
+    .payment-receipt{max-width:440px;margin:24px auto 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;text-align:left}
+    .payment-receipt div{display:flex;justify-content:space-between;gap:18px;padding:11px 15px;border-bottom:1px solid var(--line);font-size:.88rem}
+    .payment-receipt div:last-child{border-bottom:0}
+    .payment-receipt span{color:var(--muted)}
+    .payment-receipt strong{color:var(--navy);text-align:right;word-break:break-word}
 
     /* Submit */
     .form-submit{width:100%;margin-top:28px;padding:16px;font-size:1rem;border-radius:8px}
@@ -162,7 +177,7 @@
     <div class="wrap">
       <div class="form-card">
         <h2 class="form-title">Formulaire d'enregistrement FEMOL</h2>
-        <p class="form-subtitle">Remplissez les informations ci-dessous pour inscrire votre Fédération, Église, Mission ou Ligue sur la plateforme.</p>
+        <p class="form-subtitle">Remplissez les informations ci-dessous pour inscrire votre FEMOL. Des frais d'enregistrement manuels de 5 000 gourdes sont applicables.</p>
 
         <form id="femol-form" novalidate>
 
@@ -442,7 +457,7 @@
           <!-- ── PAIEMENTS ── -->
           <div class="form-group">
             <div class="group-label"><span class="g-icon">💳</span> Paiements</div>
-            <p class="pay-intro">Contribution annuelle d'adhésion : <strong>10 000 gourdes / année</strong>. Effectuez votre versement via l'un des moyens ci-dessous.</p>
+            <p class="pay-intro">Frais d'enregistrement : <strong>5 000 gourdes</strong>. Le paiement est manuel et vérifié par l'équipe ALO LEGLIZ. Après l'envoi du formulaire, vous recevrez les instructions et un code de suivi.</p>
             <div class="pay-grid">
               <div class="pay-card">
                 <span class="pay-name">Moncash</span>
@@ -455,14 +470,63 @@
             </div>
           </div>
 
-          <button type="submit" class="button gold form-submit">📋 Enregistrer votre FEMOL</button>
+          <button type="submit" class="button gold form-submit">Continuer vers le paiement — 5 000 HTG</button>
           <p class="form-note">Vos informations sont confidentielles et ne seront utilisées que dans le cadre de la plateforme ALO LEGLIZ.<br>Les champs marqués <span style="color:#c0392b">*</span> sont obligatoires.</p>
         </form>
 
+        <div class="checkout-panel" id="checkoutPanel">
+          <div class="checkout-head">
+            <div class="checkout-icon">💳</div>
+            <div>
+              <h3>Finaliser le paiement</h3>
+              <p>Dossier <strong id="checkoutFemolRef">—</strong> · En attente de paiement</p>
+            </div>
+          </div>
+          <div class="checkout-amount"><span>Montant à payer</span><strong id="checkoutAmount">5 000 HTG</strong></div>
+          <div class="pay-grid" id="checkoutMethods"></div>
+          <form class="payment-form" id="paymentForm">
+            <input type="hidden" id="paymentFemolId" name="femol_id">
+            <input type="hidden" id="paymentToken" name="token">
+            <div class="form-row">
+              <div class="field">
+                <label for="payment-method">Méthode de paiement <span class="req">*</span></label>
+                <select id="payment-method" name="payment_method" required>
+                  <option value="" disabled selected>— Choisir une méthode —</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="payment-reference">Référence de la transaction <span class="req">*</span></label>
+                <input type="text" id="payment-reference" name="payment_reference" minlength="4" maxlength="120" placeholder="Ex : MP-2026-123456" required>
+              </div>
+            </div>
+            <div class="form-row full">
+              <div class="field">
+                <label for="payment-note">Note (facultatif)</label>
+                <input type="text" id="payment-note" name="payment_note" maxlength="500" placeholder="Nom de l'expéditeur, heure du transfert, etc.">
+              </div>
+            </div>
+            <div class="form-row full">
+              <div class="field">
+                <label for="payment-proof">Téléverser la preuve du paiement</label>
+                <input type="file" id="payment-proof" name="payment_proof" accept="image/*">
+                <span class="hint">Ajoutez une capture du transfert MonCash/Zelle pour permettre à l'admin de vérifier le paiement — 8 Mo maximum.</span>
+              </div>
+            </div>
+            <button type="submit" class="button gold" id="paymentSubmitBtn">Déclarer mon paiement</button>
+            <p class="form-note">Votre déclaration sera vérifiée manuellement par l'équipe ALO LEGLIZ.</p>
+          </form>
+        </div>
+
         <div class="confirm-msg" id="confirmMsg">
           <div class="check">✅</div>
-          <h3>Enregistrement reçu !</h3>
-          <p>Merci d'avoir inscrit votre FEMOL sur ALO LEGLIZ. L'équipe de coordination examinera votre demande et vous contactera prochainement.</p>
+          <h3>Paiement déclaré !</h3>
+          <p>Votre déclaration pour <strong id="confirmFemolRef">—</strong> a été envoyée. L'équipe ALO LEGLIZ va vérifier la transaction et activer votre enregistrement.</p>
+          <div class="payment-receipt">
+            <div><span>Montant</span><strong id="confirmAmount">5 000 HTG</strong></div>
+            <div><span>Méthode</span><strong id="confirmMethod">—</strong></div>
+            <div><span>Référence</span><strong id="confirmReference">—</strong></div>
+            <div><span>Statut</span><strong>En vérification</strong></div>
+          </div>
         </div>
       </div>
     </div>
@@ -522,6 +586,74 @@
       img.alt = 'Aperçu de la photo du pasteur';
       photoPreview.appendChild(img);
     });
+
+    /* ── Checkout manuel ── */
+    const checkoutPanel = document.getElementById('checkoutPanel');
+    const checkoutMethods = document.getElementById('checkoutMethods');
+    const paymentForm = document.getElementById('paymentForm');
+    let checkoutInfo = null;
+
+    async function loadCheckoutInfo() {
+      const res = await fetch('/api/femol/checkout');
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Impossible de charger le paiement.');
+      checkoutInfo = data;
+      const amount = new Intl.NumberFormat('fr-FR').format(data.amount);
+      document.getElementById('checkoutAmount').textContent = `${amount} HTG`;
+      document.getElementById('confirmAmount').textContent = `${amount} HTG`;
+      checkoutMethods.innerHTML = data.methods.map(method => `
+        <div class="pay-card">
+          <span class="pay-name">${method.label}</span>
+          <span class="pay-number">${method.account}</span>
+          <span class="hint">${method.instructions}</span>
+        </div>`).join('');
+      const select = document.getElementById('payment-method');
+      select.innerHTML = '<option value="" disabled selected>— Choisir une méthode —</option>' +
+        data.methods.map(method => `<option value="${method.value}">${method.label} · ${method.account}</option>`).join('');
+    }
+
+    function showCheckout(registration) {
+      document.getElementById('checkoutFemolRef').textContent = `FEMOL-${String(registration.id).padStart(5, '0')}`;
+      document.getElementById('confirmFemolRef').textContent = `FEMOL-${String(registration.id).padStart(5, '0')}`;
+      document.getElementById('paymentFemolId').value = registration.id;
+      document.getElementById('paymentToken').value = registration.payment_token;
+      form.style.display = 'none';
+      checkoutPanel.style.display = 'block';
+      window.scrollTo({ top: document.getElementById('formulaire').offsetTop - 100, behavior: 'smooth' });
+    }
+
+    paymentForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!paymentForm.checkValidity()) {
+        paymentForm.reportValidity();
+        return;
+      }
+      const proof = document.getElementById('payment-proof').files && document.getElementById('payment-proof').files[0];
+      if (proof && proof.size > 8 * 1024 * 1024) {
+        showToast('La preuve est trop volumineuse (8 Mo maximum).');
+        return;
+      }
+      const btn = document.getElementById('paymentSubmitBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/femol/payment', { method: 'POST', body: new FormData(paymentForm) });
+        const out = await res.json();
+        if (!res.ok || !out.ok) throw new Error(out.error || 'Erreur lors de la déclaration du paiement.');
+        const method = checkoutInfo.methods.find(item => item.value === out.payment_method);
+        document.getElementById('confirmMethod').textContent = method ? method.label : out.payment_method;
+        document.getElementById('confirmReference').textContent = out.payment_reference;
+        checkoutPanel.style.display = 'none';
+        confirmMsg.style.display = 'block';
+        showToast('Déclaration de paiement envoyée.');
+        window.scrollTo({ top: document.getElementById('formulaire').offsetTop - 100, behavior: 'smooth' });
+      } catch (err) {
+        showToast(err.message || 'Le serveur ne répond pas. Réessayez plus tard.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    loadCheckoutInfo().catch(err => showToast(err.message));
 
     /* ── Form submission ── */
     const form = document.getElementById('femol-form');
@@ -583,13 +715,12 @@
           body: JSON.stringify(entries)
         });
         const out = await res.json();
-        if (!out.ok) throw new Error(out.error || 'Erreur');
-        form.style.display = 'none';
-        confirmMsg.style.display = 'block';
-        showToast('🙏 Enregistrement FEMOL reçu !');
-        window.scrollTo({ top: document.getElementById('formulaire').offsetTop - 100, behavior: 'smooth' });
+        if (!res.ok || !out.ok) throw new Error(out.error || 'Erreur');
+        if (!checkoutInfo) await loadCheckoutInfo();
+        showCheckout(out);
+        showToast('Enregistrement créé. Finalisez le paiement de 5 000 HTG.');
       } catch (err) {
-        showToast('Le serveur ne répond pas. Réessayez plus tard.');
+        showToast(err.message || 'Le serveur ne répond pas. Réessayez plus tard.');
         submitBtn.disabled = false;
       }
     });

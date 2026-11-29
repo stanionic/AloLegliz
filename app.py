@@ -13,9 +13,11 @@ from flask import (
     Flask,
     Response,
     jsonify,
+    redirect,
     request,
     send_from_directory,
     session,
+    url_for,
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
@@ -46,6 +48,25 @@ EVENTS_COLUMNS = [
 ]
 
 CAROUSEL_COLUMNS = ["image_url", "titre", "description", "position", "actif"]
+
+FEMOL_PAYMENT_AMOUNT = 5000
+FEMOL_PAYMENT_METHODS = {
+    "moncash": {
+        "label": "MonCash",
+        "account": "34980096",
+        "instructions": "Envoyez 5 000 gourdes au numéro MonCash, puis saisissez la référence de la transaction.",
+    },
+    "zelle": {
+        "label": "Zelle",
+        "account": "1772 2519477",
+        "instructions": "Envoyez l'équivalent de 5 000 gourdes sur Zelle, puis saisissez la référence de la transaction.",
+    },
+}
+FEMOL_PAYMENT_COLUMNS = [
+    "payment_status", "payment_amount", "payment_method", "payment_reference",
+    "payment_proof", "payment_note", "payment_admin_note",
+    "payment_submitted_at", "payment_reviewed_at", "payment_token",
+]
 
 
 def list_image_files():
@@ -164,6 +185,16 @@ def init_db():
                 programme_annuel TEXT,
                 pasteur_photo TEXT,
                 pasteur_biographie TEXT,
+                payment_status TEXT DEFAULT 'en_attente',
+                payment_amount INTEGER DEFAULT 5000,
+                payment_method TEXT,
+                payment_reference TEXT,
+                payment_proof TEXT,
+                payment_note TEXT,
+                payment_admin_note TEXT,
+                payment_submitted_at TEXT,
+                payment_reviewed_at TEXT,
+                payment_token TEXT,
                 created_at TEXT DEFAULT (datetime('now'))
             )
             """
@@ -201,7 +232,20 @@ def init_db():
         _ensure_columns(
             conn,
             "femol",
-            {"pasteur_photo": "TEXT", "pasteur_biographie": "TEXT"},
+            {
+                "pasteur_photo": "TEXT",
+                "pasteur_biographie": "TEXT",
+                "payment_status": "TEXT DEFAULT 'en_attente'",
+                "payment_amount": "INTEGER DEFAULT 5000",
+                "payment_method": "TEXT",
+                "payment_reference": "TEXT",
+                "payment_proof": "TEXT",
+                "payment_note": "TEXT",
+                "payment_admin_note": "TEXT",
+                "payment_submitted_at": "TEXT",
+                "payment_reviewed_at": "TEXT",
+                "payment_token": "TEXT",
+            },
         )
         _seed_carousel(conn)
 
@@ -295,6 +339,11 @@ def admin_me():
 # ─────────────────────────────────────────────────────────────
 @app.get("/")
 def home():
+    return redirect(url_for("admin_page"))
+
+
+@app.get("/site")
+def public_home():
     return send_from_directory(FRONTEND_DIR, "sos-alo-legliz.html")
 
 
@@ -354,15 +403,101 @@ def create_femol():
     data = request.get_json(silent=True) or {}
     if not data.get("type_femol") or not data.get("nom"):
         return jsonify(ok=False, error="Le type et le nom de la FEMOL sont obligatoires."), 400
+    payment_token = secrets.token_urlsafe(24)
+    columns = FEMOL_COLUMNS + ["payment_status", "payment_amount", "payment_token"]
     values = [data.get(column) for column in FEMOL_COLUMNS]
-    placeholders = ", ".join("?" for _ in FEMOL_COLUMNS)
+    values += ["en_attente", FEMOL_PAYMENT_AMOUNT, payment_token]
+    placeholders = ", ".join("?" for _ in columns)
     with get_db() as conn:
         cursor = conn.execute(
-            f"INSERT INTO femol ({', '.join(FEMOL_COLUMNS)}) VALUES ({placeholders})",
+            f"INSERT INTO femol ({', '.join(columns)}) VALUES ({placeholders})",
             values,
         )
         new_id = cursor.lastrowid
-    return jsonify(ok=True, id=new_id), 201
+    return jsonify(
+        ok=True,
+        id=new_id,
+        payment_token=payment_token,
+        payment_amount=FEMOL_PAYMENT_AMOUNT,
+        payment_status="en_attente",
+    ), 201
+
+
+@app.get("/api/femol/checkout")
+def femol_checkout_info():
+    return jsonify(
+        ok=True,
+        amount=FEMOL_PAYMENT_AMOUNT,
+        currency="HTG",
+        methods=[
+            {"value": key, **value}
+            for key, value in FEMOL_PAYMENT_METHODS.items()
+        ],
+    )
+
+
+@app.post("/api/femol/payment")
+def submit_femol_payment():
+    form_data = request.form
+    data = request.get_json(silent=True) or {}
+
+    def field(name):
+        return str(form_data.get(name) or data.get(name) or "").strip()
+
+    try:
+        femol_id = int(field("femol_id"))
+    except (TypeError, ValueError):
+        return jsonify(ok=False, error="Identifiant FEMOL invalide."), 400
+
+    token = field("token")
+    method = field("payment_method")
+    reference = field("payment_reference")
+    note = field("payment_note")
+    if not token or method not in FEMOL_PAYMENT_METHODS or len(reference) < 4:
+        return jsonify(
+            ok=False,
+            error="Méthode, jeton et référence de transaction valides sont obligatoires.",
+        ), 400
+
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT payment_token, payment_status FROM femol WHERE id = ?",
+            (femol_id,),
+        ).fetchone()
+        if row is None or not row["payment_token"] or not hmac.compare_digest(row["payment_token"], token):
+            return jsonify(ok=False, error="Dossier de paiement introuvable."), 404
+        if row["payment_status"] == "paye":
+            return jsonify(ok=False, error="Ce paiement est déjà validé."), 409
+
+        proof_url = None
+        proof = request.files.get("payment_proof")
+        if proof is not None and proof.filename:
+            ext = Path(proof.filename).suffix.lower()
+            if ext not in IMAGE_EXTENSIONS:
+                return jsonify(ok=False, error="La preuve doit être une image."), 400
+            UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+            safe = secure_filename(proof.filename) or "preuve"
+            stored_name = f"paiement_{secrets.token_hex(6)}_{safe}"
+            proof.save(UPLOADS_DIR / stored_name)
+            proof_url = f"/uploads/{stored_name}"
+
+        conn.execute(
+            """
+            UPDATE femol
+               SET payment_status = 'en_verification',
+                   payment_method = ?, payment_reference = ?, payment_proof = COALESCE(?, payment_proof),
+                   payment_note = ?, payment_admin_note = NULL,
+                   payment_submitted_at = datetime('now'), payment_reviewed_at = NULL
+             WHERE id = ?
+            """,
+            (method, reference, proof_url, note, femol_id),
+        )
+    return jsonify(
+        ok=True,
+        payment_status="en_verification",
+        payment_reference=reference,
+        payment_method=method,
+    )
 
 
 @app.post("/api/femol/photo")
@@ -383,8 +518,11 @@ def upload_femol_photo():
 
 @app.get("/api/femol")
 def list_femol():
+    columns = ["id"] + FEMOL_COLUMNS + ["created_at"]
     with get_db() as conn:
-        rows = conn.execute("SELECT * FROM femol ORDER BY id DESC").fetchall()
+        rows = conn.execute(
+            f"SELECT {', '.join(columns)} FROM femol ORDER BY id DESC"
+        ).fetchall()
     return jsonify([dict(row) for row in rows])
 
 
@@ -418,6 +556,12 @@ def admin_stats():
     with get_db() as conn:
         total_femol = conn.execute("SELECT COUNT(*) AS c FROM femol").fetchone()["c"]
         total_events = conn.execute("SELECT COUNT(*) AS c FROM events").fetchone()["c"]
+        payment_counts = conn.execute(
+            "SELECT payment_status, COUNT(*) AS c FROM femol GROUP BY payment_status"
+        ).fetchall()
+        verified_amount = conn.execute(
+            "SELECT COALESCE(SUM(payment_amount), 0) AS total FROM femol WHERE payment_status = 'paye'"
+        ).fetchone()["total"]
         by_type = conn.execute(
             "SELECT type_femol, COUNT(*) AS c FROM femol GROUP BY type_femol ORDER BY c DESC"
         ).fetchall()
@@ -432,6 +576,8 @@ def admin_stats():
         ok=True,
         total_femol=total_femol,
         total_events=total_events,
+        payment_counts={row["payment_status"]: row["c"] for row in payment_counts},
+        verified_payment_amount=verified_amount,
         by_type=[dict(row) for row in by_type],
         by_departement=[dict(row) for row in by_departement],
         recent=[dict(row) for row in recent],
@@ -458,6 +604,7 @@ def admin_list_femol():
     q = (request.args.get("q") or "").strip()
     type_femol = (request.args.get("type") or "").strip()
     departement = (request.args.get("departement") or "").strip()
+    payment_status = (request.args.get("payment_status") or "").strip()
     page = _int_arg("page", 1)
     per_page = _int_arg("per_page", 25, maximum=100)
 
@@ -474,6 +621,9 @@ def admin_list_femol():
     if departement:
         where.append("departement = ?")
         params.append(departement)
+    if payment_status:
+        where.append("payment_status = ?")
+        params.append(payment_status)
     clause = ("WHERE " + " AND ".join(where)) if where else ""
 
     with get_db() as conn:
@@ -494,7 +644,8 @@ def admin_list_femol():
 @app.get("/api/admin/femol/export.csv")
 @login_required
 def admin_export_femol():
-    headers = ["id"] + FEMOL_COLUMNS + ["created_at"]
+    payment_columns = [column for column in FEMOL_PAYMENT_COLUMNS if column != "payment_token"]
+    headers = ["id"] + FEMOL_COLUMNS + payment_columns + ["created_at"]
     with get_db() as conn:
         rows = conn.execute("SELECT * FROM femol ORDER BY id DESC").fetchall()
     buffer = io.StringIO()
@@ -538,6 +689,30 @@ def admin_update_femol(femol_id):
         if cursor.rowcount == 0:
             return jsonify(ok=False, error="Enregistrement pa jwenn."), 404
     return jsonify(ok=True)
+
+
+@app.post("/api/admin/femol/<int:femol_id>/payment")
+@login_required
+def admin_review_femol_payment(femol_id):
+    data = request.get_json(silent=True) or {}
+    action = (data.get("action") or "").strip()
+    note = (data.get("note") or "").strip()
+    if action not in {"verify", "reject"}:
+        return jsonify(ok=False, error="Action de paiement invalide."), 400
+    status = "paye" if action == "verify" else "refuse"
+    with get_db() as conn:
+        cursor = conn.execute(
+            """
+            UPDATE femol
+               SET payment_status = ?, payment_admin_note = ?,
+                   payment_reviewed_at = datetime('now')
+             WHERE id = ?
+            """,
+            (status, note, femol_id),
+        )
+        if cursor.rowcount == 0:
+            return jsonify(ok=False, error="Enregistrement pa jwenn."), 404
+    return jsonify(ok=True, payment_status=status)
 
 
 @app.delete("/api/admin/femol/<int:femol_id>")
