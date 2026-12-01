@@ -339,10 +339,11 @@ def admin_me():
 # ─────────────────────────────────────────────────────────────
 @app.get("/")
 def home():
-    return redirect(url_for("admin_page"))
+    return public_home()
 
 
 @app.get("/site")
+@app.get("/index.html")
 def public_home():
     return send_from_directory(FRONTEND_DIR, "sos-alo-legliz.html")
 
