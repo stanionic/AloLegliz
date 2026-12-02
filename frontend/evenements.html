@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SOS ALO LEGLIZ — Demi Jounen Jèn Pou Peyi a | 30 Août 2026</title>
-<meta name="description" content="SOS ALO LEGLIZ — Demi Jounen Jèn Pou Peyi a. Mobilisation chrétienne de jeûne, prière et intercession pour Haïti. Dimanche 30 août 2026, 6h à midi. Lancé par l'Apôtre Stanley Désinat et le Pasteur Nixon Dieudonnée, coordonné par ALO LEGLIZ.">
-<meta property="og:title" content="SOS ALO LEGLIZ — Demi Jounen Jèn Pou Peyi a">
-<meta property="og:description" content="Jèn — Priyè — Inite — Ayiti. Dimanch 30 Out 2026, 6è nan maten pou midi.">
+<title>SOS ALO LEGLIZ — Demi-journée de jeûne pour Haïti | 30 août 2026</title>
+<meta name="description" content="SOS ALO LEGLIZ — Demi-journée de jeûne, de prière et d’intercession pour Haïti. Dimanche 30 août 2026, de 6 h à midi. Initiative lancée par l’Apôtre Stanley Désinat et le Pasteur Nixon Dieudonnée, coordonnée par ALO LEGLIZ.">
+<meta property="og:title" content="SOS ALO LEGLIZ — Demi-journée de jeûne pour Haïti">
+<meta property="og:description" content="Jeûne · Prière · Unité · Haïti. Dimanche 30 août 2026, de 6 h à midi.">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <!-- PWA configuration -->
@@ -23,7 +23,7 @@
 {
   "@context": "https://schema.org",
   "@type": "Event",
-  "name": "SOS ALO LEGLIZ — Demi Jounen Jèn Pou Peyi a",
+  "name": "SOS ALO LEGLIZ — Demi-journée de jeûne pour Haïti",
   "startDate": "2026-08-30T06:00:00-05:00",
   "endDate": "2026-08-30T12:00:00-05:00",
   "eventAttendanceMode": "https://schema.org/MixedEventAttendanceMode",
@@ -200,7 +200,7 @@
   .why-card h3{ font-size:1.15rem; color:var(--gold-light); margin-bottom:8px; }
   .why-card p{ font-size:0.92rem; color:rgba(247,244,236,0.72); line-height:1.6; }
 
-  /* ---------- DI MO PA L ---------- */
+  /* ---------- UNE PAROLE POUR HAÏTI ---------- */
   .dimopal{
     background:
       radial-gradient(ellipse 70% 60% at 50% 30%, rgba(201,162,39,0.14), transparent 65%),
@@ -350,7 +350,7 @@
   @media(max-width:650px){.contact-banner{width:calc(100% - 32px);margin:24px auto;padding:21px;align-items:stretch;flex-direction:column;gap:16px}.contact-banner a{align-self:flex-start;padding:14px 20px;font-size:.9rem}.social-contact{width:calc(100% - 32px);margin:24px auto 0;padding:18px 14px;gap:12px;flex-wrap:wrap}}
 </style>
 </head>
-<body>
+<body data-site-page="events">
 
 <nav>
   <a href="#participer" class="nav-cta">Je participe</a>
@@ -371,40 +371,41 @@
 
       <form id="participationForm" onsubmit="return submitForm(event)">
         <div class="form-row">
-          <div class="field"><label>Nom complet</label><input type="text" required></div>
-          <div class="field"><label>Téléphone / WhatsApp</label><input type="tel" required></div>
+          <div class="field"><label for="participantName">Nom complet</label><input id="participantName" name="nom" type="text" maxlength="200" required></div>
+          <div class="field"><label for="participantPhone">Téléphone / WhatsApp</label><input id="participantPhone" name="telephone" type="tel" maxlength="60" required></div>
         </div>
         <div class="form-row">
-          <div class="field"><label>Email</label><input type="email"></div>
-          <div class="field"><label>Ville</label><input type="text"></div>
+          <div class="field"><label for="participantEmail">Courriel</label><input id="participantEmail" name="email" type="email" maxlength="254"></div>
+          <div class="field"><label for="participantCity">Ville</label><input id="participantCity" name="ville" type="text" maxlength="120"></div>
         </div>
         <div class="form-row">
-          <div class="field"><label>Département</label>
-            <select>
+          <div class="field"><label for="participantDepartment">Département</label>
+            <select id="participantDepartment" name="departement">
               <option>Ouest</option><option>Artibonite</option><option>Nord</option><option>Nord-Est</option>
               <option>Nord-Ouest</option><option>Centre</option><option>Sud</option><option>Sud-Est</option>
               <option>Grand'Anse</option><option>Nippes</option><option>Diaspora</option>
             </select>
           </div>
-          <div class="field"><label>Église / Mission / Organisation</label><input type="text"></div>
+          <div class="field"><label for="participantOrganization">Église / Mission / Organisation</label><input id="participantOrganization" name="organisation" type="text" maxlength="200"></div>
         </div>
         <div class="form-row">
-          <div class="field"><label>Fonction</label>
-            <select>
+          <div class="field"><label for="participantRole">Fonction</label>
+            <select id="participantRole" name="fonction">
               <option>Pasteur</option><option>Responsable</option><option>Membre</option>
               <option>Jeune</option><option>Groupe de prière</option><option>Organisation</option><option>Autre</option>
             </select>
           </div>
-          <div class="field"><label>Type de participation</label>
-            <select>
+          <div class="field"><label for="participantKind">Type de participation</label>
+            <select id="participantKind" name="type_participation">
               <option>Individuelle</option><option>Église</option><option>Mission</option>
               <option>Organisation</option><option>Ligue de Pasteurs</option><option>Groupe de prière</option>
             </select>
           </div>
         </div>
+        <input type="hidden" name="participation_type" id="participationType" value="individuelle">
         <button type="submit" class="btn btn-gold form-submit">Je m'engage à participer</button>
       </form>
-      <div class="confirm-msg" id="confirmMsg">🙏 Mèsi ! Enregistrement reçu — Dieu bénisse votre engagement pour Haïti.</div>
+      <div class="confirm-msg" id="confirmMsg">🙏 Merci ! Votre inscription a bien été reçue. Que Dieu bénisse votre engagement pour Haïti.</div>
       <div class="form-note">Vos données restent confidentielles et ne sont jamais affichées publiquement sans consentement.</div>
     </div>
   </div>
@@ -428,11 +429,29 @@
 function switchTab(tab){
   document.getElementById('tab-individuel').classList.toggle('active', tab==='individuel');
   document.getElementById('tab-eglise').classList.toggle('active', tab==='eglise');
+  document.getElementById('participationType').value = tab === 'eglise' ? 'organisation' : 'individuelle';
 }
-function submitForm(e){
+async function submitForm(e){
   e.preventDefault();
-  document.getElementById('participationForm').style.display='none';
-  document.getElementById('confirmMsg').style.display='block';
+  const form = e.currentTarget;
+  const button = form.querySelector('[type="submit"]');
+  button.disabled = true;
+  try {
+    const response = await fetch('/api/event-participants', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(new FormData(form)))
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || 'Impossible d’enregistrer votre participation.');
+    form.style.display='none';
+    document.getElementById('confirmMsg').style.display='block';
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Une erreur est survenue. Veuillez réessayer.';
+    window.alert(message);
+  } finally {
+    button.disabled = false;
+  }
   return false;
 }
 </script>
@@ -443,5 +462,7 @@ function submitForm(e){
         .catch((err) => console.log('Erreur Service Worker (évènements) :', err));
     }
   </script>
+  <section id="siteCustomContent" class="site-custom-content" aria-label="Contenus ajoutés"></section>
+  <script src="/site-content.js" defer></script>
 </body>
 </html>

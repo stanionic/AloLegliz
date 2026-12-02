@@ -146,8 +146,8 @@
     @media(max-width:650px){.contact-banner{width:calc(100% - 32px);margin:24px auto;padding:21px;align-items:stretch;flex-direction:column;gap:16px}.contact-banner a{align-self:flex-start;padding:14px 20px;font-size:.9rem}.social-contact{width:calc(100% - 32px);margin:24px auto 0;padding:18px 14px;gap:12px;flex-wrap:wrap}}
   </style>
 </head>
-<body>
-  <div class="topbar"><div class="wrap"><span>Plateforme de foi, d'unité et de service pour Haïti</span><span class="top-note"><b>Yon Mouvman Inite &amp; Sali pou Ayiti</b></span></div></div>
+<body data-site-page="registration">
+  <div class="topbar"><div class="wrap"><span>Plateforme de foi, d'unité et de service pour Haïti</span><span class="top-note"><b>Un mouvement d'unité et de salut pour Haïti</b></span></div></div>
   <header class="site-header"><nav class="nav wrap" aria-label="Navigation principale">
     <a class="brand" href="/" aria-label="ALO LEGLIZ, accueil"><img class="brand-mark" src="/images/Logo.jpeg" alt="ALO LEGLIZ logo" width="38" height="38"><span>ALO LEGLIZ</span></a>
     <button class="menu-toggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
@@ -710,10 +710,10 @@
           fd.append('file', photoFile);
           const upRes = await fetch('/api/femol/photo', { method: 'POST', body: fd });
           const upOut = await upRes.json().catch(() => ({}));
-          if (!upRes.ok || upOut.ok === false) throw new Error(upOut.error || 'Erè telechajman foto.');
+          if (!upRes.ok || upOut.ok === false) throw new Error(upOut.error || 'Échec du téléversement de la photo.');
           entries.pasteur_photo = upOut.image_url;
         } catch (err) {
-          showToast(err.message || 'Erè telechajman foto.');
+          showToast(err.message || 'Échec du téléversement de la photo.');
           submitBtn.disabled = false;
           return;
         }
@@ -744,5 +744,7 @@
         .catch((err) => console.log('Erreur Service Worker :', err));
     }
   </script>
+  <section id="siteCustomContent" class="site-custom-content" aria-label="Contenus ajoutés"></section>
+  <script src="/site-content.js" defer></script>
 </body>
 </html>

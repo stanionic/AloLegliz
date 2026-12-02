@@ -2,6 +2,7 @@ import csv
 import hmac
 import io
 import os
+import re
 import secrets
 import sqlite3
 import time
@@ -29,6 +30,7 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", ROOT_DIR / "data"))
 DB_PATH = DATA_DIR / "alolegliz.db"
 IMAGES_DIR = ROOT_DIR / "images"
 UPLOADS_DIR = DATA_DIR / "uploads"
+CAROUSEL_UPLOADS_DIR = UPLOADS_DIR / "carousel"
 
 IMAGE_EXTENSIONS = {".jpeg", ".jpg", ".png", ".webp", ".gif", ".avif"}
 
@@ -47,7 +49,18 @@ EVENTS_COLUMNS = [
     "lieu", "type", "statut", "contact", "image_url",
 ]
 
-CAROUSEL_COLUMNS = ["image_url", "titre", "description", "position", "actif"]
+CAROUSEL_COLUMNS = ["image_url", "titre", "description", "link_url", "position", "actif"]
+SITE_PAGES = {
+    "home": "sos-alo-legliz.html",
+    "events": "evenements.html",
+    "registration": "enregistrement.html",
+    "organization": "organigramme.html",
+}
+PARTICIPANT_COLUMNS = [
+    "event_title", "participation_type", "nom", "telephone", "email", "ville",
+    "departement", "organisation", "fonction", "type_participation",
+]
+DEFAULT_PARTICIPANT_EVENT = "SOS ALO LEGLIZ — Demi-journée de jeûne et de prière"
 
 FEMOL_PAYMENT_AMOUNT = 5000
 FEMOL_PAYMENT_METHODS = {
@@ -81,6 +94,17 @@ def list_image_files():
         ),
         key=str.lower,
     )
+
+
+def _safe_carousel_image_url(value):
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    if value.startswith("/") and not value.startswith("//"):
+        return value
+    if re.match(r"^https?://", value, re.IGNORECASE):
+        return value
+    return None
 
 
 def _pretty_title(filename):
@@ -223,8 +247,44 @@ def init_db():
                 image_url TEXT NOT NULL,
                 titre TEXT,
                 description TEXT,
+                link_url TEXT,
                 position INTEGER DEFAULT 0,
                 actif INTEGER DEFAULT 1,
+                created_at TEXT DEFAULT (datetime('now'))
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS site_content (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                page TEXT NOT NULL,
+                selector TEXT NOT NULL,
+                text_content TEXT,
+                href TEXT,
+                src TEXT,
+                alt TEXT,
+                hidden INTEGER NOT NULL DEFAULT 0,
+                position INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT DEFAULT (datetime('now')),
+                UNIQUE(page, selector)
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS event_participants (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_title TEXT NOT NULL,
+                participation_type TEXT NOT NULL DEFAULT 'individuelle',
+                nom TEXT NOT NULL,
+                telephone TEXT NOT NULL,
+                email TEXT,
+                ville TEXT,
+                departement TEXT,
+                organisation TEXT,
+                fonction TEXT,
+                type_participation TEXT,
                 created_at TEXT DEFAULT (datetime('now'))
             )
             """
@@ -247,6 +307,7 @@ def init_db():
                 "payment_token": "TEXT",
             },
         )
+        _ensure_columns(conn, "carousel", {"link_url": "TEXT"})
         _seed_carousel(conn)
 
 
@@ -292,7 +353,7 @@ def login_required(view):
     @wraps(view)
     def wrapper(*args, **kwargs):
         if not is_authenticated():
-            return jsonify(ok=False, error="Otorizasyon obligatwa."), 401
+            return jsonify(ok=False, error="Authentification administrateur requise."), 401
         return view(*args, **kwargs)
 
     return wrapper
@@ -302,7 +363,7 @@ def login_required(view):
 def admin_login():
     remaining = _lockout_remaining()
     if remaining:
-        return jsonify(ok=False, error=f"Twòp tantativ. Eseye ankò nan {remaining} segonn."), 429
+        return jsonify(ok=False, error=f"Trop de tentatives. Réessayez dans {remaining} secondes."), 429
 
     data = request.get_json(silent=True) or {}
     pseudo = (data.get("pseudo") or "").strip()
@@ -312,7 +373,7 @@ def admin_login():
     password_ok = check_password_hash(ADMIN_PASSWORD_HASH, password)
     if not (pseudo_ok and password_ok):
         _register_failure()
-        return jsonify(ok=False, error="Psedonim oswa modpas la pa kòrèk."), 401
+        return jsonify(ok=False, error="Le pseudonyme ou le mot de passe est incorrect."), 401
 
     _login_attempts.pop(_client_ip(), None)
     session.permanent = True
@@ -356,6 +417,11 @@ def manifest():
 @app.get("/sw.js")
 def service_worker():
     return send_from_directory(FRONTEND_DIR, "sw.js", mimetype="application/javascript")
+
+
+@app.get("/site-content.js")
+def site_content_script():
+    return send_from_directory(FRONTEND_DIR, "site-content.js", mimetype="application/javascript")
 
 
 @app.get("/evenements.html")
@@ -506,10 +572,10 @@ def upload_femol_photo():
     """Téléverse la photo du pasteur en chef (formulaire public)."""
     file = request.files.get("file")
     if file is None or not file.filename:
-        return jsonify(ok=False, error="Pa gen fichye pou telechaje."), 400
+        return jsonify(ok=False, error="Aucun fichier à téléverser."), 400
     ext = Path(file.filename).suffix.lower()
     if ext not in IMAGE_EXTENSIONS:
-        return jsonify(ok=False, error="Fòma fichye a pa sipòte."), 400
+        return jsonify(ok=False, error="Le format du fichier n’est pas pris en charge."), 400
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
     safe = secure_filename(file.filename) or "photo"
     stored_name = f"{secrets.token_hex(6)}_{safe}"
@@ -548,6 +614,39 @@ def public_carousel():
     return jsonify([dict(row) for row in rows])
 
 
+@app.post("/api/event-participants")
+def create_event_participant():
+    data = request.get_json(silent=True) or {}
+    name = (data.get("nom") or "").strip()
+    phone = (data.get("telephone") or "").strip()
+    participation_type = (data.get("participation_type") or "individuelle").strip()
+    if not name or not phone:
+        return jsonify(ok=False, error="Le nom et le téléphone sont obligatoires."), 400
+    if participation_type not in {"individuelle", "organisation"}:
+        return jsonify(ok=False, error="Le type de participation est invalide."), 400
+    values = [
+        DEFAULT_PARTICIPANT_EVENT,
+        participation_type,
+        name[:200],
+        phone[:60],
+        (data.get("email") or "").strip()[:254],
+        (data.get("ville") or "").strip()[:120],
+        (data.get("departement") or "").strip()[:80],
+        (data.get("organisation") or "").strip()[:200],
+        (data.get("fonction") or "").strip()[:120],
+        (data.get("type_participation") or "").strip()[:120],
+    ]
+    placeholders = ", ".join("?" for _ in PARTICIPANT_COLUMNS)
+    with get_db() as conn:
+        cursor = conn.execute(
+            f"INSERT INTO event_participants ({', '.join(PARTICIPANT_COLUMNS)}) "
+            f"VALUES ({placeholders})",
+            values,
+        )
+        participant_id = cursor.lastrowid
+    return jsonify(ok=True, id=participant_id), 201
+
+
 # ─────────────────────────────────────────────────────────────
 #  API administrateur — statistiques
 # ─────────────────────────────────────────────────────────────
@@ -557,6 +656,9 @@ def admin_stats():
     with get_db() as conn:
         total_femol = conn.execute("SELECT COUNT(*) AS c FROM femol").fetchone()["c"]
         total_events = conn.execute("SELECT COUNT(*) AS c FROM events").fetchone()["c"]
+        total_participants = conn.execute(
+            "SELECT COUNT(*) AS c FROM event_participants"
+        ).fetchone()["c"]
         payment_counts = conn.execute(
             "SELECT payment_status, COUNT(*) AS c FROM femol GROUP BY payment_status"
         ).fetchall()
@@ -577,6 +679,7 @@ def admin_stats():
         ok=True,
         total_femol=total_femol,
         total_events=total_events,
+        total_participants=total_participants,
         payment_counts={row["payment_status"]: row["c"] for row in payment_counts},
         verified_payment_amount=verified_amount,
         by_type=[dict(row) for row in by_type],
@@ -597,6 +700,108 @@ def _int_arg(name, default, minimum=1, maximum=None):
     if maximum is not None:
         value = min(value, maximum)
     return value
+
+
+@app.get("/api/admin/participants")
+@login_required
+def admin_list_participants():
+    q = (request.args.get("q") or "").strip()
+    page = _int_arg("page", 1)
+    per_page = _int_arg("per_page", 25, maximum=100)
+    where, params = "", []
+    if q:
+        where = "WHERE nom LIKE ? OR telephone LIKE ? OR email LIKE ? OR organisation LIKE ?"
+        params = [f"%{q}%"] * 4
+    with get_db() as conn:
+        total = conn.execute(
+            f"SELECT COUNT(*) AS c FROM event_participants {where}", params
+        ).fetchone()["c"]
+        rows = conn.execute(
+            f"SELECT * FROM event_participants {where} "
+            "ORDER BY id DESC LIMIT ? OFFSET ?",
+            params + [per_page, (page - 1) * per_page],
+        ).fetchall()
+    return jsonify(
+        ok=True, total=total, page=page, per_page=per_page,
+        items=[dict(row) for row in rows],
+    )
+
+
+@app.post("/api/admin/participants")
+@login_required
+def admin_create_participant():
+    data = request.get_json(silent=True) or {}
+    name = (data.get("nom") or "").strip()
+    phone = (data.get("telephone") or "").strip()
+    if not name or not phone:
+        return jsonify(ok=False, error="Le nom et le téléphone sont obligatoires."), 400
+    values = []
+    for column in PARTICIPANT_COLUMNS:
+        value = (data.get(column) or "").strip()
+        if column == "event_title" and not value:
+            value = DEFAULT_PARTICIPANT_EVENT
+        values.append(value[:254])
+    values[PARTICIPANT_COLUMNS.index("nom")] = name[:200]
+    values[PARTICIPANT_COLUMNS.index("telephone")] = phone[:60]
+    if values[PARTICIPANT_COLUMNS.index("participation_type")] not in {"individuelle", "organisation"}:
+        return jsonify(ok=False, error="Le type de participation est invalide."), 400
+    placeholders = ", ".join("?" for _ in PARTICIPANT_COLUMNS)
+    with get_db() as conn:
+        cursor = conn.execute(
+            f"INSERT INTO event_participants ({', '.join(PARTICIPANT_COLUMNS)}) "
+            f"VALUES ({placeholders})",
+            values,
+        )
+    return jsonify(ok=True, id=cursor.lastrowid), 201
+
+
+@app.get("/api/admin/participants/<int:participant_id>")
+@login_required
+def admin_get_participant(participant_id):
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT * FROM event_participants WHERE id = ?", (participant_id,)
+        ).fetchone()
+    if row is None:
+        return jsonify(ok=False, error="Participation introuvable."), 404
+    return jsonify(ok=True, item=dict(row))
+
+
+@app.put("/api/admin/participants/<int:participant_id>")
+@login_required
+def admin_update_participant(participant_id):
+    data = request.get_json(silent=True) or {}
+    fields = [column for column in PARTICIPANT_COLUMNS if column in data]
+    if not fields:
+        return jsonify(ok=False, error="Aucune modification à enregistrer."), 400
+    if "nom" in fields and not (data.get("nom") or "").strip():
+        return jsonify(ok=False, error="Le nom est obligatoire."), 400
+    if "telephone" in fields and not (data.get("telephone") or "").strip():
+        return jsonify(ok=False, error="Le téléphone est obligatoire."), 400
+    if "participation_type" in fields and data["participation_type"] not in {"individuelle", "organisation"}:
+        return jsonify(ok=False, error="Le type de participation est invalide."), 400
+    assignments = ", ".join(f"{column} = ?" for column in fields)
+    values = [(data[column] or "").strip() if isinstance(data[column], str) else data[column] for column in fields]
+    with get_db() as conn:
+        cursor = conn.execute(
+            f"UPDATE event_participants SET {assignments} WHERE id = ?",
+            values + [participant_id],
+        )
+        if cursor.rowcount == 0:
+            return jsonify(ok=False, error="Participation introuvable."), 404
+    return jsonify(ok=True)
+
+
+@app.delete("/api/admin/participants/<int:participant_id>")
+@login_required
+def admin_delete_participant(participant_id):
+    with get_db() as conn:
+        cursor = conn.execute(
+            "DELETE FROM event_participants WHERE id = ?", (participant_id,)
+        )
+        if cursor.rowcount == 0:
+            return jsonify(ok=False, error="Participation introuvable."), 404
+    return jsonify(ok=True)
 
 
 @app.get("/api/admin/femol")
@@ -667,8 +872,28 @@ def admin_get_femol(femol_id):
     with get_db() as conn:
         row = conn.execute("SELECT * FROM femol WHERE id = ?", (femol_id,)).fetchone()
     if row is None:
-        return jsonify(ok=False, error="Enregistrement pa jwenn."), 404
+            return jsonify(ok=False, error="Inscription introuvable."), 404
     return jsonify(ok=True, item=dict(row))
+
+
+@app.post("/api/admin/femol")
+@login_required
+def admin_create_femol():
+    data = request.get_json(silent=True) or {}
+    if not (data.get("type_femol") or "").strip():
+        return jsonify(ok=False, error="Le type de FEMOL est obligatoire."), 400
+    if not (data.get("nom") or "").strip():
+        return jsonify(ok=False, error="Le nom de la FEMOL est obligatoire."), 400
+    values = [data.get(column) for column in FEMOL_COLUMNS]
+    columns = FEMOL_COLUMNS + ["payment_status", "payment_amount"]
+    placeholders = ", ".join("?" for _ in columns)
+    with get_db() as conn:
+        cursor = conn.execute(
+            f"INSERT INTO femol ({', '.join(columns)}) VALUES ({placeholders})",
+            values + ["en_attente", FEMOL_PAYMENT_AMOUNT],
+        )
+        new_id = cursor.lastrowid
+    return jsonify(ok=True, id=new_id), 201
 
 
 @app.put("/api/admin/femol/<int:femol_id>")
@@ -677,18 +902,18 @@ def admin_update_femol(femol_id):
     data = request.get_json(silent=True) or {}
     fields = [column for column in FEMOL_COLUMNS if column in data]
     if not fields:
-        return jsonify(ok=False, error="Pa gen chanjman pou anrejistre."), 400
+        return jsonify(ok=False, error="Aucune modification à enregistrer."), 400
     if "type_femol" in fields and not (data.get("type_femol") or "").strip():
-        return jsonify(ok=False, error="Tip FEMOL la obligatwa."), 400
+        return jsonify(ok=False, error="Le type de FEMOL est obligatoire."), 400
     if "nom" in fields and not (data.get("nom") or "").strip():
-        return jsonify(ok=False, error="Non an obligatwa."), 400
+        return jsonify(ok=False, error="Le nom est obligatoire."), 400
 
     assignments = ", ".join(f"{column} = ?" for column in fields)
     values = [data[column] for column in fields] + [femol_id]
     with get_db() as conn:
         cursor = conn.execute(f"UPDATE femol SET {assignments} WHERE id = ?", values)
         if cursor.rowcount == 0:
-            return jsonify(ok=False, error="Enregistrement pa jwenn."), 404
+            return jsonify(ok=False, error="Inscription introuvable."), 404
     return jsonify(ok=True)
 
 
@@ -712,7 +937,7 @@ def admin_review_femol_payment(femol_id):
             (status, note, femol_id),
         )
         if cursor.rowcount == 0:
-            return jsonify(ok=False, error="Enregistrement pa jwenn."), 404
+            return jsonify(ok=False, error="Inscription introuvable."), 404
     return jsonify(ok=True, payment_status=status)
 
 
@@ -722,7 +947,7 @@ def admin_delete_femol(femol_id):
     with get_db() as conn:
         cursor = conn.execute("DELETE FROM femol WHERE id = ?", (femol_id,))
         if cursor.rowcount == 0:
-            return jsonify(ok=False, error="Enregistrement pa jwenn."), 404
+            return jsonify(ok=False, error="Inscription introuvable."), 404
     return jsonify(ok=True)
 
 
@@ -744,7 +969,7 @@ def admin_list_events():
 def admin_create_event():
     data = request.get_json(silent=True) or {}
     if not (data.get("titre") or "").strip():
-        return jsonify(ok=False, error="Tit evènman an obligatwa."), 400
+        return jsonify(ok=False, error="Le titre de l’événement est obligatoire."), 400
     values = [data.get(column) for column in EVENTS_COLUMNS]
     placeholders = ", ".join("?" for _ in EVENTS_COLUMNS)
     with get_db() as conn:
@@ -762,16 +987,16 @@ def admin_update_event(event_id):
     data = request.get_json(silent=True) or {}
     fields = [column for column in EVENTS_COLUMNS if column in data]
     if not fields:
-        return jsonify(ok=False, error="Pa gen chanjman pou anrejistre."), 400
+        return jsonify(ok=False, error="Aucune modification à enregistrer."), 400
     if "titre" in fields and not (data.get("titre") or "").strip():
-        return jsonify(ok=False, error="Tit evènman an obligatwa."), 400
+        return jsonify(ok=False, error="Le titre de l’événement est obligatoire."), 400
 
     assignments = ", ".join(f"{column} = ?" for column in fields)
     values = [data[column] for column in fields] + [event_id]
     with get_db() as conn:
         cursor = conn.execute(f"UPDATE events SET {assignments} WHERE id = ?", values)
         if cursor.rowcount == 0:
-            return jsonify(ok=False, error="Evènman an pa jwenn."), 404
+            return jsonify(ok=False, error="Événement introuvable."), 404
     return jsonify(ok=True)
 
 
@@ -781,7 +1006,7 @@ def admin_delete_event(event_id):
     with get_db() as conn:
         cursor = conn.execute("DELETE FROM events WHERE id = ?", (event_id,))
         if cursor.rowcount == 0:
-            return jsonify(ok=False, error="Evènman an pa jwenn."), 404
+            return jsonify(ok=False, error="Événement introuvable."), 404
     return jsonify(ok=True)
 
 
@@ -801,10 +1026,23 @@ def admin_list_carousel():
 @app.get("/api/admin/carousel/available")
 @login_required
 def admin_carousel_available():
-    """Images du dossier ``images/`` disponibles pour le carrousel."""
+    """Images du site et téléversées disponibles pour le carrousel."""
+    images = [
+        {"image_url": f"/images/{name}", "name": name}
+        for name in list_image_files()
+    ]
+    if CAROUSEL_UPLOADS_DIR.is_dir():
+        images.extend(
+            {
+                "image_url": f"/uploads/carousel/{entry.name}",
+                "name": entry.name,
+            }
+            for entry in sorted(CAROUSEL_UPLOADS_DIR.iterdir(), key=lambda item: item.name.lower())
+            if entry.is_file() and entry.suffix.lower() in IMAGE_EXTENSIONS
+        )
     return jsonify(
         ok=True,
-        images=[{"image_url": f"/images/{name}", "name": name} for name in list_image_files()],
+        images=images,
     )
 
 
@@ -812,20 +1050,30 @@ def admin_carousel_available():
 @login_required
 def admin_create_carousel():
     data = request.get_json(silent=True) or {}
-    image_url = (data.get("image_url") or "").strip()
+    image_url = _safe_carousel_image_url(data.get("image_url"))
     if not image_url:
-        return jsonify(ok=False, error="Imaj la obligatwa."), 400
+        return jsonify(
+            ok=False,
+            error="L’adresse de l’image doit être une URL HTTP(S) ou un chemin du site.",
+        ), 400
+    link_url = _safe_content_url(data.get("link_url") or "")
+    if link_url is None:
+        return jsonify(
+            ok=False,
+            error="Le lien doit commencer par http(s), mailto, tel, / ou #.",
+        ), 400
     with get_db() as conn:
         max_pos = conn.execute(
             "SELECT COALESCE(MAX(position), -1) AS p FROM carousel"
         ).fetchone()["p"]
         cursor = conn.execute(
-            "INSERT INTO carousel (image_url, titre, description, position, actif) "
-            "VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO carousel (image_url, titre, description, link_url, position, actif) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
             (
                 image_url,
                 (data.get("titre") or "").strip() or None,
                 (data.get("description") or "").strip() or None,
+                link_url or None,
                 max_pos + 1,
                 1 if data.get("actif", 1) else 0,
             ),
@@ -840,9 +1088,23 @@ def admin_update_carousel(item_id):
     data = request.get_json(silent=True) or {}
     fields = [column for column in CAROUSEL_COLUMNS if column in data]
     if not fields:
-        return jsonify(ok=False, error="Pa gen chanjman pou anrejistre."), 400
-    if "image_url" in fields and not (data.get("image_url") or "").strip():
-        return jsonify(ok=False, error="Imaj la obligatwa."), 400
+        return jsonify(ok=False, error="Aucune modification à enregistrer."), 400
+    if "image_url" in fields:
+        image_url = _safe_carousel_image_url(data["image_url"])
+        if not image_url:
+            return jsonify(
+                ok=False,
+                error="L’adresse de l’image doit être une URL HTTP(S) ou un chemin du site.",
+            ), 400
+        data["image_url"] = image_url
+    if "link_url" in fields:
+        link_url = _safe_content_url(data["link_url"] or "")
+        if link_url is None:
+            return jsonify(
+                ok=False,
+                error="Le lien doit commencer par http(s), mailto, tel, / ou #.",
+            ), 400
+        data["link_url"] = link_url or None
     if "actif" in fields:
         data["actif"] = 1 if data["actif"] else 0
 
@@ -851,7 +1113,7 @@ def admin_update_carousel(item_id):
     with get_db() as conn:
         cursor = conn.execute(f"UPDATE carousel SET {assignments} WHERE id = ?", values)
         if cursor.rowcount == 0:
-            return jsonify(ok=False, error="Eleman an pa jwenn."), 404
+            return jsonify(ok=False, error="Image du carrousel introuvable."), 404
     return jsonify(ok=True)
 
 
@@ -861,7 +1123,7 @@ def admin_delete_carousel(item_id):
     with get_db() as conn:
         cursor = conn.execute("DELETE FROM carousel WHERE id = ?", (item_id,))
         if cursor.rowcount == 0:
-            return jsonify(ok=False, error="Eleman an pa jwenn."), 404
+            return jsonify(ok=False, error="Image du carrousel introuvable."), 404
     return jsonify(ok=True)
 
 
@@ -871,7 +1133,7 @@ def admin_reorder_carousel():
     data = request.get_json(silent=True) or {}
     order = data.get("order") or []
     if not isinstance(order, list):
-        return jsonify(ok=False, error="Lòd la pa valid."), 400
+        return jsonify(ok=False, error="L’ordre des images est invalide."), 400
     with get_db() as conn:
         for index, item_id in enumerate(order):
             conn.execute(
@@ -885,15 +1147,161 @@ def admin_reorder_carousel():
 def admin_upload_carousel_image():
     file = request.files.get("file")
     if file is None or not file.filename:
-        return jsonify(ok=False, error="Pa gen fichye pou telechaje."), 400
+        return jsonify(ok=False, error="Aucun fichier à téléverser."), 400
     ext = Path(file.filename).suffix.lower()
     if ext not in IMAGE_EXTENSIONS:
-        return jsonify(ok=False, error="Fòma fichye a pa sipòte."), 400
-    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+        return jsonify(ok=False, error="Le format du fichier n’est pas pris en charge."), 400
+    CAROUSEL_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
     safe = secure_filename(file.filename) or "image"
     stored_name = f"{secrets.token_hex(6)}_{safe}"
-    file.save(UPLOADS_DIR / stored_name)
-    return jsonify(ok=True, image_url=f"/uploads/{stored_name}"), 201
+    file.save(CAROUSEL_UPLOADS_DIR / stored_name)
+    return jsonify(ok=True, image_url=f"/uploads/carousel/{stored_name}"), 201
+
+
+# ─────────────────────────────────────────────────────────────
+#  Gestion du contenu des pages publiques
+# ─────────────────────────────────────────────────────────────
+def _safe_content_url(value, *, image=False):
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        return None
+    value = (value or "").strip()
+    if not value:
+        return ""
+    if value.startswith(("/", "#")) and not value.startswith("//"):
+        return value
+    if value.lower().startswith(("https://", "http://", "mailto:", "tel:")):
+        return value
+    if image:
+        return ""
+    return None
+
+
+def _valid_content_selector(selector):
+    return bool(
+        re.fullmatch(r"#[A-Za-z][A-Za-z0-9_-]*", selector)
+        or re.fullmatch(
+            r"[a-z][a-z0-9-]*:nth-of-type\([1-9][0-9]*\)( > [a-z][a-z0-9-]*:nth-of-type\([1-9][0-9]*\))*",
+            selector,
+        )
+    )
+
+
+@app.get("/api/site-content/<page>")
+def public_site_content(page):
+    if page not in SITE_PAGES:
+        return jsonify(ok=False, error="Page introuvable."), 404
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT selector, text_content, href, src, alt, hidden, position "
+            "FROM site_content WHERE page = ? ORDER BY position, id",
+            (page,),
+        ).fetchall()
+    return jsonify(ok=True, items=[dict(row) for row in rows])
+
+
+@app.get("/api/admin/site-content")
+@login_required
+def admin_list_site_content():
+    page = (request.args.get("page") or "").strip()
+    if page and page not in SITE_PAGES:
+        return jsonify(ok=False, error="Page introuvable."), 404
+    with get_db() as conn:
+        if page:
+            rows = conn.execute(
+                "SELECT * FROM site_content WHERE page = ? ORDER BY position, id", (page,)
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM site_content ORDER BY page, position, id"
+            ).fetchall()
+    return jsonify(ok=True, pages=SITE_PAGES, items=[dict(row) for row in rows])
+
+
+@app.post("/api/admin/site-content")
+@login_required
+def admin_create_site_content():
+    data = request.get_json(silent=True) or {}
+    page = (data.get("page") or "").strip()
+    selector = (data.get("selector") or "").strip()
+    if page not in SITE_PAGES:
+        return jsonify(ok=False, error="Page introuvable."), 400
+    if selector.startswith("custom:"):
+        if not re.fullmatch(r"custom:[A-Za-z0-9_-]{1,80}", selector):
+            return jsonify(ok=False, error="Identifiant de bloc invalide."), 400
+    elif not _valid_content_selector(selector):
+        return jsonify(ok=False, error="Élément de page invalide."), 400
+    href = _safe_content_url(data.get("href"))
+    src = _safe_content_url(data.get("src"), image=True)
+    if data.get("href") is not None and href is None:
+        return jsonify(ok=False, error="L’adresse du lien doit commencer par http(s), mailto, tel, / ou #."), 400
+    if data.get("src") and not src:
+        return jsonify(ok=False, error="L’adresse de l’image n’est pas valide."), 400
+    try:
+        hidden = 1 if data.get("hidden") else 0
+        position = max(0, int(data.get("position") or 0))
+    except (TypeError, ValueError):
+        return jsonify(ok=False, error="Ordre de contenu invalide."), 400
+    with get_db() as conn:
+        try:
+            cursor = conn.execute(
+                "INSERT INTO site_content "
+                "(page, selector, text_content, href, src, alt, hidden, position) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    page, selector, data.get("text_content", ""), href, src,
+                    data.get("alt", ""), hidden, position,
+                ),
+            )
+        except sqlite3.IntegrityError:
+            return jsonify(ok=False, error="Cet élément est déjà géré pour cette page."), 409
+        new_id = cursor.lastrowid
+    return jsonify(ok=True, id=new_id), 201
+
+
+@app.put("/api/admin/site-content/<int:item_id>")
+@login_required
+def admin_update_site_content(item_id):
+    data = request.get_json(silent=True) or {}
+    fields = [name for name in ("text_content", "href", "src", "alt", "hidden", "position") if name in data]
+    if not fields:
+        return jsonify(ok=False, error="Aucune modification à enregistrer."), 400
+    if "href" in fields:
+        data["href"] = _safe_content_url(data["href"])
+        if data["href"] is None:
+            return jsonify(ok=False, error="L’adresse du lien doit commencer par http(s), mailto, tel, / ou #."), 400
+    if "src" in fields:
+        src = _safe_content_url(data["src"], image=True)
+        if data["src"] and not src:
+            return jsonify(ok=False, error="L’adresse de l’image n’est pas valide."), 400
+        data["src"] = src
+    if "hidden" in fields:
+        data["hidden"] = 1 if data["hidden"] else 0
+    if "position" in fields:
+        try:
+            data["position"] = max(0, int(data["position"]))
+        except (TypeError, ValueError):
+            return jsonify(ok=False, error="Ordre de contenu invalide."), 400
+    assignments = ", ".join(f"{name} = ?" for name in fields)
+    with get_db() as conn:
+        cursor = conn.execute(
+            f"UPDATE site_content SET {assignments} WHERE id = ?",
+            [data[name] for name in fields] + [item_id],
+        )
+        if cursor.rowcount == 0:
+            return jsonify(ok=False, error="Contenu introuvable."), 404
+    return jsonify(ok=True)
+
+
+@app.delete("/api/admin/site-content/<int:item_id>")
+@login_required
+def admin_delete_site_content(item_id):
+    with get_db() as conn:
+        cursor = conn.execute("DELETE FROM site_content WHERE id = ?", (item_id,))
+        if cursor.rowcount == 0:
+            return jsonify(ok=False, error="Contenu introuvable."), 404
+    return jsonify(ok=True)
 
 
 if __name__ == "__main__":

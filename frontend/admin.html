@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102b3f">
-  <title>Super Admin — ALO LEGLIZ</title>
+  <title>Administration — ALO LEGLIZ</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="apple-touch-icon" href="/images/Logo.jpeg">
   <link rel="icon" type="image/jpeg" href="/images/Logo.jpeg">
@@ -132,6 +132,36 @@
     .empty{padding:44px 18px;text-align:center;color:var(--muted)}
     .pager{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px;flex-wrap:wrap}
     .pager .info{font-size:.82rem;color:var(--muted)}
+    .overview-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:22px}
+    .overview-head h2{font:600 1.55rem var(--serif);color:var(--navy);margin:0}
+    .overview-head p{margin:5px 0 0;color:var(--muted);font-size:.9rem}
+    .overview-grid{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(320px,1.2fr);gap:18px}
+    .overview-card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:20px}
+    .overview-card h3{font:600 1.08rem var(--serif);color:var(--navy);margin:0 0 14px}
+    .quick-actions{display:grid;gap:10px}
+    .quick-actions .btn{justify-content:flex-start}
+    .recent-list{list-style:none;padding:0;margin:0}
+    .recent-list li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+    .recent-list li:last-child{border-bottom:0}
+    .recent-list b{display:block;color:var(--navy);font-size:.9rem}
+    .recent-list small{display:block;color:var(--muted);font-size:.77rem}
+    .recent-list .btn{flex:none}
+    @media(max-width:720px){.overview-grid{grid-template-columns:1fr}.overview-head{flex-direction:column}}
+    .content-toolbar{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+    .content-layout{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1fr);gap:16px}
+    .content-list{max-height:68vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+    .content-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-bottom:1px solid var(--line)}
+    .content-row:last-child{border-bottom:0}
+    .content-row b{display:block;color:var(--navy);font-size:.86rem}
+    .content-row small{display:block;color:var(--muted);max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .content-row .row-actions{flex:none}
+    .content-preview{width:100%;height:68vh;border:1px solid var(--line);border-radius:12px;background:#fff;
+      display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;padding:24px}
+    .content-preview h3{font:600 1.15rem var(--serif);color:var(--navy);margin:0}
+    .content-preview p{margin:0;color:var(--muted);max-width:380px}
+    #contentEditorModal .modal-card{width:min(620px,100%)}
+    .check-field{display:flex;align-items:center;gap:9px;color:var(--navy);font-weight:600}
+    @media(max-width:800px){.content-layout{grid-template-columns:1fr}.content-preview{height:45vh}}
 
     /* ── MODAL ── */
     .modal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-start;justify-content:center;
@@ -186,8 +216,8 @@
   <form class="login-card" id="loginForm" autocomplete="on">
     <div class="login-brand">
       <img src="/images/Logo.jpeg" alt="ALO LEGLIZ">
-      <h1>Super Admin</h1>
-      <p>ALO LEGLIZ — Aksè rezève</p>
+      <h1>Administration</h1>
+      <p>ALO LEGLIZ — Accès réservé</p>
     </div>
     <div class="login-error" id="loginError"></div>
     <div class="field">
@@ -208,12 +238,12 @@
     <div class="topbar-inner">
       <div class="brand">
         <img src="/images/Logo.jpeg" alt="ALO LEGLIZ">
-        <span>ALO LEGLIZ<small>Super Admin</small></span>
+        <span>ALO LEGLIZ<small>Administration</small></span>
       </div>
       <div class="topbar-right">
-        <span class="who">Konekte kòm <b id="whoPseudo">—</b></span>
-        <a class="btn ghost" href="/" target="_blank" rel="noopener">Wè sit la</a>
-        <button class="btn ghost" id="logoutBtn">Dekonekte</button>
+        <span class="who">Connecté en tant que <b id="whoPseudo">—</b></span>
+        <a class="btn ghost" href="/" target="_blank" rel="noopener">Voir le site</a>
+        <button class="btn ghost" id="logoutBtn">Déconnexion</button>
       </div>
     </div>
   </header>
@@ -229,7 +259,17 @@
       <div class="stat">
         <div class="k">Événements</div>
         <div class="v" id="statEvents">—</div>
-        <div class="chips"><span class="chip gold">Jere envitasyon &amp; pwogram</span></div>
+        <div class="chips"><span class="chip gold">Gestion des invitations et des programmes</span></div>
+      </div>
+      <div class="stat">
+        <div class="k">Paiements confirmés</div>
+        <div class="v" id="statRevenue">—</div>
+        <div class="chips"><span class="chip" id="statPaidCount">Enregistrés · —</span></div>
+      </div>
+      <div class="stat">
+        <div class="k">Participations reçues</div>
+        <div class="v" id="statParticipants">—</div>
+        <div class="chips"><span class="chip">Inscriptions aux événements</span></div>
       </div>
       <div class="stat">
         <div class="k">Répartition par département</div>
@@ -239,14 +279,45 @@
 
     <section class="panel">
       <div class="tabs">
-        <button class="tab active" data-tab="femol">FEMOL</button>
+        <button class="tab active" data-tab="overview">Vue d’ensemble</button>
+        <button class="tab" data-tab="femol">FEMOL</button>
         <button class="tab" data-tab="events">Événements</button>
+        <button class="tab" data-tab="participants">Participations</button>
         <button class="tab" data-tab="carousel">Carrousel</button>
+        <button class="tab" data-tab="content">Contenus du site</button>
+      </div>
+
+      <!-- ── VUE D’ENSEMBLE ── -->
+      <div class="panel-body" id="tab-overview">
+        <div class="overview-head">
+          <div>
+            <h2>Centre de pilotage</h2>
+            <p>Suivez les inscriptions, les paiements et les contenus publics de l’application.</p>
+          </div>
+          <button class="btn ghost" id="refreshDashboardBtn">Actualiser les données</button>
+        </div>
+        <div class="overview-grid">
+          <div class="overview-card">
+            <h3>Actions rapides</h3>
+            <div class="quick-actions">
+              <button class="btn" data-dashboard-tab="femol">Gérer les inscriptions FEMOL</button>
+              <button class="btn" data-dashboard-new-event>＋ Créer un événement</button>
+              <button class="btn" data-dashboard-tab="carousel">Gérer les images du site</button>
+            </div>
+          </div>
+          <div class="overview-card">
+            <h3>Dernières inscriptions</h3>
+            <ul class="recent-list" id="recentFemol">
+              <li class="skeleton">Chargement…</li>
+            </ul>
+          </div>
+        </div>
       </div>
 
       <!-- ── FEMOL ── -->
-      <div class="panel-body" id="tab-femol">
+      <div class="panel-body" id="tab-femol" style="display:none">
         <div class="toolbar">
+          <button class="btn gold" id="newFemolBtn">＋ Ajouter une inscription</button>
           <div class="field grow">
             <label for="q">Recherche</label>
             <input type="text" id="q" placeholder="Nom, ville, email, téléphone…">
@@ -298,7 +369,7 @@
               </tr>
             </thead>
             <tbody id="femolBody">
-              <tr><td colspan="9" class="skeleton">Chajman…</td></tr>
+              <tr><td colspan="9" class="skeleton">Chargement…</td></tr>
             </tbody>
           </table>
         </div>
@@ -323,9 +394,36 @@
               <tr><th>#</th><th>Titre</th><th>Type</th><th>Début</th><th>Lieu</th><th>Statut</th><th>Actions</th></tr>
             </thead>
             <tbody id="eventsBody">
-              <tr><td colspan="7" class="skeleton">Chajman…</td></tr>
+              <tr><td colspan="7" class="skeleton">Chargement…</td></tr>
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <div class="panel-body" id="tab-participants" style="display:none">
+        <div class="toolbar">
+          <div class="field grow">
+            <label for="participantSearch">Recherche</label>
+            <input id="participantSearch" type="search" placeholder="Nom, téléphone, courriel, organisation…">
+          </div>
+          <button class="btn" id="participantSearchBtn">Rechercher</button>
+          <button class="btn gold" id="newParticipantBtn">＋ Ajouter une participation</button>
+          <span class="info" id="participantsInfo" style="align-self:center;color:var(--muted);font-size:.82rem"></span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Nom</th><th>Téléphone</th><th>Courriel</th><th>Organisation</th><th>Participation</th><th>Créée le</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="participantsBody"><tr><td colspan="8" class="skeleton">Chargement…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span class="info" id="participantsPagerInfo">—</span>
+          <span>
+            <button class="btn ghost mini" id="participantsPrevBtn">‹ Précédent</button>
+            <button class="btn ghost mini" id="participantsNextBtn">Suivant ›</button>
+          </span>
         </div>
       </div>
 
@@ -339,7 +437,41 @@
           </div>
           <span class="info" id="carouselInfo" style="align-self:center;color:var(--muted);font-size:.82rem"></span>
         </div>
-        <div class="car-grid" id="carouselGrid"><div class="skeleton">Chajman…</div></div>
+        <div class="car-grid" id="carouselGrid"><div class="skeleton">Chargement…</div></div>
+      </div>
+
+      <div class="panel-body" id="tab-content" style="display:none">
+        <div class="overview-head">
+          <div>
+            <h2>Éditeur de pages</h2>
+            <p>Modifiez les textes, liens et images, masquez un élément ou ajoutez un bloc à une page publique.</p>
+          </div>
+        </div>
+        <div class="content-toolbar">
+          <div class="field grow">
+            <label for="contentSearch">Filtrer les éléments</label>
+            <input id="contentSearch" type="search" placeholder="Texte, balise ou sélecteur…">
+          </div>
+          <div class="field">
+            <label for="contentPage">Page à gérer</label>
+            <select id="contentPage">
+              <option value="home">Accueil</option>
+              <option value="events">Événements</option>
+              <option value="registration">Inscription FEMOL</option>
+              <option value="organization">Organigramme</option>
+            </select>
+          </div>
+          <button class="btn" id="contentRefreshBtn">Actualiser la page</button>
+          <button class="btn gold" id="contentAddBtn">＋ Ajouter un bloc</button>
+        </div>
+        <div class="content-layout">
+          <div class="content-list" id="contentItems"><div class="skeleton">Chargement…</div></div>
+          <div class="content-preview">
+            <h3>Aperçu de la page</h3>
+            <p>L’aperçu s’ouvre dans un nouvel onglet. Les modifications enregistrées y sont visibles immédiatement.</p>
+            <a class="btn" id="contentPreviewLink" href="/" target="_blank" rel="noopener">Ouvrir l’aperçu ↗</a>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -349,13 +481,13 @@
 <div class="modal" id="femolModal">
   <div class="modal-card">
     <div class="modal-head">
-      <h3 id="femolModalTitle">Ficha FEMOL</h3>
+      <h3 id="femolModalTitle">Dossier FEMOL</h3>
       <button class="modal-close" data-close="femolModal">✕</button>
     </div>
     <div class="modal-body"><form id="femolForm"><div class="form-grid" id="femolFields"></div></form><div class="payment-admin" id="femolPayment"></div></div>
     <div class="modal-foot">
-      <button class="btn ghost" data-close="femolModal">Anile</button>
-      <button class="btn" id="femolSaveBtn">Sove chanjman yo</button>
+      <button class="btn ghost" data-close="femolModal">Annuler</button>
+      <button class="btn" id="femolSaveBtn">Enregistrer les modifications</button>
     </div>
   </div>
 </div>
@@ -369,13 +501,43 @@
     </div>
     <div class="modal-body"><form id="eventForm"><div class="form-grid" id="eventFields"></div></form></div>
     <div class="modal-foot">
-      <button class="btn ghost" data-close="eventModal">Anile</button>
-      <button class="btn" id="eventSaveBtn">Sove</button>
+      <button class="btn ghost" data-close="eventModal">Annuler</button>
+      <button class="btn" id="eventSaveBtn">Enregistrer</button>
     </div>
   </div>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+
+<div class="modal" id="contentEditorModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="contentEditorTitle">Modifier le contenu</h3>
+      <button class="modal-close" data-close="contentEditorModal" aria-label="Fermer">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid" id="contentEditorFields"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" data-close="contentEditorModal">Annuler</button>
+      <button class="btn" id="contentEditorSaveBtn">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="participantModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="participantModalTitle">Ajouter une participation</h3>
+      <button class="modal-close" data-close="participantModal" aria-label="Fermer">✕</button>
+    </div>
+    <div class="modal-body"><div class="form-grid" id="participantFields"></div></div>
+    <div class="modal-foot">
+      <button class="btn ghost" data-close="participantModal">Annuler</button>
+      <button class="btn" id="participantSaveBtn">Enregistrer</button>
+    </div>
+  </div>
+</div>
 
 <!-- ══════════ MODAL CARROUSEL ══════════ -->
 <div class="modal" id="carouselModal">
@@ -386,8 +548,8 @@
     </div>
     <div class="modal-body"><form id="carouselForm"><div class="form-grid" id="carouselFields"></div></form></div>
     <div class="modal-foot">
-      <button class="btn ghost" data-close="carouselModal">Anile</button>
-      <button class="btn" id="carouselSaveBtn">Sove</button>
+      <button class="btn ghost" data-close="carouselModal">Annuler</button>
+      <button class="btn" id="carouselSaveBtn">Enregistrer</button>
     </div>
   </div>
 </div>
@@ -406,7 +568,7 @@ async function api(path, options) {
   const res = await fetch(path, Object.assign({ headers: { 'Content-Type': 'application/json' } }, options || {}));
   if (res.status === 401) { showLogin(); throw new Error('unauth'); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.ok === false) throw new Error(data.error || 'Erreur sèvè.');
+  if (!res.ok || data.ok === false) throw new Error(data.error || 'Erreur du serveur.');
   return data;
 }
 function esc(value) {
@@ -485,7 +647,8 @@ function buildFields(container, schema, data) {
     control.name = field.name;
     let value = data && data[field.name] !== null && data[field.name] !== undefined ? data[field.name] : '';
     if (field.type === 'datetime-local' && value) value = String(value).slice(0, 16).replace(' ', 'T');
-    control.value = value;
+    if (field.type === 'checkbox') control.checked = value === true || value === 1 || value === '1';
+    else control.value = value;
     const label = document.createElement('label');
     label.htmlFor = id;
     label.textContent = field.label;
@@ -499,7 +662,7 @@ function collectFields(container, schema) {
   const out = {};
   schema.forEach(field => {
     const el = container.querySelector('#f-' + field.name);
-    if (el) out[field.name] = el.value.trim();
+    if (el) out[field.name] = field.type === 'checkbox' ? el.checked : el.value.trim();
   });
   return out;
 }
@@ -534,7 +697,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
       })
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) throw new Error(data.error || 'Koneksyon echwe.');
+    if (!res.ok || !data.ok) throw new Error(data.error || 'Échec de la connexion.');
     document.getElementById('password').value = '';
     showApp(data.pseudo);
     loadAll();
@@ -549,7 +712,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 document.getElementById('logoutBtn').addEventListener('click', async () => {
   await fetch('/api/admin/logout', { method: 'POST' }).catch(() => {});
   showLogin();
-  toast('Ou dekonekte.', 'ok');
+  toast('Vous êtes déconnecté.', 'ok');
 });
 
 /* ═══════════ Tabs ═══════════ */
@@ -558,10 +721,12 @@ document.querySelectorAll('.tab').forEach(tab => {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     tab.classList.add('active');
     const target = tab.dataset.tab;
-    document.getElementById('tab-femol').style.display = target === 'femol' ? 'block' : 'none';
-    document.getElementById('tab-events').style.display = target === 'events' ? 'block' : 'none';
-    document.getElementById('tab-carousel').style.display = target === 'carousel' ? 'block' : 'none';
+    document.querySelectorAll('.panel-body[id^="tab-"]').forEach(panel => {
+      panel.style.display = panel.id === 'tab-' + target ? 'block' : 'none';
+    });
     if (target === 'carousel') loadCarousel();
+    if (target === 'participants') loadParticipants(1);
+    if (target === 'content') refreshContentEditor();
   });
 });
 
@@ -571,9 +736,14 @@ async function loadStats() {
     const data = await api('/api/admin/stats');
     document.getElementById('statFemol').textContent = data.total_femol;
     document.getElementById('statEvents').textContent = data.total_events;
+    document.getElementById('statParticipants').textContent = data.total_participants || 0;
+    document.getElementById('statRevenue').textContent =
+      new Intl.NumberFormat('fr-FR').format(data.verified_payment_amount || 0) + ' HTG';
+    document.getElementById('statPaidCount').textContent =
+      `Payés · ${(data.payment_counts || {}).paye || 0}`;
     document.getElementById('statTypes').innerHTML = data.by_type.map(t =>
       `<span class="chip">${esc(TYPE_LABELS[t.type_femol] || t.type_femol)} · ${t.c}</span>`).join('') ||
-      '<span class="chip">Pa gen done</span>';
+      '<span class="chip">Aucune donnée</span>';
     const payments = data.payment_counts || {};
     document.getElementById('statPayments').innerHTML = [
       `<span class="chip gold">À vérifier · ${payments.en_verification || 0}</span>`,
@@ -582,9 +752,35 @@ async function loadStats() {
     ].join('');
     document.getElementById('statDepts').innerHTML = data.by_departement.slice(0, 8).map(d =>
       `<span class="chip gold">${esc(d.departement)} · ${d.c}</span>`).join('') ||
-      '<span class="chip gold">Pa gen done</span>';
+      '<span class="chip gold">Aucune donnée</span>';
+    const recent = document.getElementById('recentFemol');
+    recent.innerHTML = data.recent.length ? data.recent.map(item => `
+      <li>
+        <span>
+          <b>${esc(item.nom)}</b>
+          <small>${esc(TYPE_LABELS[item.type_femol] || item.type_femol)} · ${esc(item.ville || '—')} · ${esc((item.created_at || '').slice(0, 10))}</small>
+        </span>
+        <button class="btn ghost mini" data-recent-femol="${item.id}">Ouvrir</button>
+      </li>`).join('') : '<li class="empty">Aucune inscription pour le moment.</li>';
   } catch (err) { if (err.message !== 'unauth') toast(err.message, 'error'); }
 }
+
+document.getElementById('refreshDashboardBtn').addEventListener('click', () => loadAll());
+document.getElementById('recentFemol').addEventListener('click', e => {
+  const button = e.target.closest('[data-recent-femol]');
+  if (!button) return;
+  document.querySelector('.tab[data-tab="femol"]').click();
+  openFemol(Number(button.dataset.recentFemol));
+});
+document.querySelectorAll('[data-dashboard-tab]').forEach(button => {
+  button.addEventListener('click', () => {
+    document.querySelector(`.tab[data-tab="${button.dataset.dashboardTab}"]`).click();
+  });
+});
+document.querySelector('[data-dashboard-new-event]').addEventListener('click', () => {
+  document.querySelector('.tab[data-tab="events"]').click();
+  openEvent(null);
+});
 
 /* ═══════════ FEMOL ═══════════ */
 let femolPage = 1;
@@ -599,11 +795,11 @@ async function loadFemol(page) {
     payment_status: document.getElementById('fPayment').value
   });
   const body = document.getElementById('femolBody');
-  body.innerHTML = '<tr><td colspan="9" class="skeleton">Chajman…</td></tr>';
+  body.innerHTML = '<tr><td colspan="9" class="skeleton">Chargement…</td></tr>';
   try {
     const data = await api('/api/admin/femol?' + params.toString());
     if (!data.items.length) {
-      body.innerHTML = '<tr><td colspan="9" class="empty">Pa gen okenn enskripsyon FEMOL.</td></tr>';
+      body.innerHTML = '<tr><td colspan="9" class="empty">Aucune inscription FEMOL.</td></tr>';
     } else {
       body.innerHTML = data.items.map(item => `
         <tr>
@@ -618,13 +814,13 @@ async function loadFemol(page) {
           <td class="row-actions">
             <button class="btn mini" data-view="${item.id}">Ouvrir</button>
             <button class="btn mini" data-pay="${item.id}">Paiement</button>
-            <button class="btn danger mini" data-del="${item.id}" data-nom="${esc(item.nom)}">Efase</button>
+            <button class="btn danger mini" data-del="${item.id}" data-nom="${esc(item.nom)}">Supprimer</button>
           </td>
         </tr>`).join('');
     }
     const from = data.total ? (data.page - 1) * data.per_page + 1 : 0;
     const to = Math.min(data.page * data.per_page, data.total);
-    document.getElementById('femolInfo').textContent = `${from}–${to} sou ${data.total}`;
+    document.getElementById('femolInfo').textContent = `${from}–${to} sur ${data.total}`;
     document.getElementById('prevBtn').disabled = data.page <= 1;
     document.getElementById('nextBtn').disabled = to >= data.total;
   } catch (err) {
@@ -661,24 +857,36 @@ let currentFemolId = null;
 
 async function openFemol(id) {
   try {
-    const data = await api('/api/admin/femol/' + id);
     currentFemolId = id;
-    document.getElementById('femolModalTitle').textContent = 'Ficha FEMOL #' + id;
-    buildFields(femolFields, FEMOL_SCHEMA, data.item);
-    renderFemolPayment(data.item);
+    if (id) {
+      const data = await api('/api/admin/femol/' + id);
+      document.getElementById('femolModalTitle').textContent = 'Fiche FEMOL n°' + id;
+      buildFields(femolFields, FEMOL_SCHEMA, data.item);
+      renderFemolPayment(data.item);
+    } else {
+      document.getElementById('femolModalTitle').textContent = 'Ajouter une inscription FEMOL';
+      buildFields(femolFields, FEMOL_SCHEMA, { type_femol: 'eglise' });
+      document.getElementById('femolPayment').innerHTML = '';
+    }
     femolModal.classList.add('show');
   } catch (err) { toast(err.message, 'error'); }
 }
 
+document.getElementById('newFemolBtn').addEventListener('click', () => openFemol(null));
+
 document.getElementById('femolSaveBtn').addEventListener('click', async () => {
-  if (!currentFemolId) return;
   const payload = collectFields(femolFields, FEMOL_SCHEMA);
   const btn = document.getElementById('femolSaveBtn');
   btn.disabled = true;
   try {
-    await api('/api/admin/femol/' + currentFemolId, { method: 'PUT', body: JSON.stringify(payload) });
+    if (currentFemolId) {
+      await api('/api/admin/femol/' + currentFemolId, { method: 'PUT', body: JSON.stringify(payload) });
+    } else {
+      await api('/api/admin/femol', { method: 'POST', body: JSON.stringify(payload) });
+    }
     femolModal.classList.remove('show');
-    toast('Chanjman yo anrejistre.', 'ok');
+    toast(currentFemolId ? 'Modifications enregistrées.' : 'Inscription créée.', 'ok');
+    currentFemolId = null;
     loadFemol();
     loadStats();
   } catch (err) {
@@ -744,10 +952,10 @@ document.getElementById('femolPayment').addEventListener('click', async (e) => {
 });
 
 async function removeFemol(id, nom) {
-  if (!confirm(`Efase "${nom}" (#${id}) ? Aksyon sa a pa ka defèt.`)) return;
+  if (!confirm(`Supprimer « ${nom} » (n° ${id}) ? Cette action est irréversible.`)) return;
   try {
     await api('/api/admin/femol/' + id, { method: 'DELETE' });
-    toast('Enskripsyon efase.', 'ok');
+    toast('Inscription supprimée.', 'ok');
     loadFemol();
     loadStats();
   } catch (err) { if (err.message !== 'unauth') toast(err.message, 'error'); }
@@ -756,11 +964,11 @@ async function removeFemol(id, nom) {
 /* ═══════════ ÉVÉNEMENTS ═══════════ */
 async function loadEvents() {
   const body = document.getElementById('eventsBody');
-  body.innerHTML = '<tr><td colspan="7" class="skeleton">Chajman…</td></tr>';
+  body.innerHTML = '<tr><td colspan="7" class="skeleton">Chargement…</td></tr>';
   try {
     const data = await api('/api/admin/events');
     if (!data.items.length) {
-      body.innerHTML = '<tr><td colspan="7" class="empty">Pa gen okenn evènman. Kreye premye a.</td></tr>';
+      body.innerHTML = '<tr><td colspan="7" class="empty">Aucun événement. Créez le premier.</td></tr>';
     } else {
       body.innerHTML = data.items.map(ev => `
         <tr>
@@ -772,7 +980,7 @@ async function loadEvents() {
           <td><span class="pill ${ev.statut === 'brouillon' ? 'draft' : ''}">${ev.statut === 'brouillon' ? 'Brouillon' : 'Publié'}</span></td>
           <td class="row-actions">
             <button class="btn mini" data-evedit="${ev.id}">Modifier</button>
-            <button class="btn danger mini" data-evdel="${ev.id}" data-titre="${esc(ev.titre)}">Efase</button>
+            <button class="btn danger mini" data-evdel="${ev.id}" data-titre="${esc(ev.titre)}">Supprimer</button>
           </td>
         </tr>`).join('');
     }
@@ -812,16 +1020,16 @@ document.getElementById('newEventBtn').addEventListener('click', () => openEvent
 
 document.getElementById('eventSaveBtn').addEventListener('click', async () => {
   const payload = collectFields(eventFields, EVENT_SCHEMA);
-  if (!payload.titre) return toast('Tit evènman an obligatwa.', 'error');
+  if (!payload.titre) return toast('Le titre de l’événement est obligatoire.', 'error');
   const btn = document.getElementById('eventSaveBtn');
   btn.disabled = true;
   try {
     if (currentEventId) {
       await api('/api/admin/events/' + currentEventId, { method: 'PUT', body: JSON.stringify(payload) });
-      toast('Evènman aktyalize.', 'ok');
+      toast('Événement modifié.', 'ok');
     } else {
       await api('/api/admin/events', { method: 'POST', body: JSON.stringify(payload) });
-      toast('Evènman kreye.', 'ok');
+      toast('Événement créé.', 'ok');
     }
     eventsCache = [];
     eventModal.classList.remove('show');
@@ -833,44 +1041,169 @@ document.getElementById('eventSaveBtn').addEventListener('click', async () => {
 });
 
 async function removeEvent(id, titre) {
-  if (!confirm(`Efase evènman "${titre}" (#${id}) ?`)) return;
+  if (!confirm(`Supprimer l’événement « ${titre} » (n° ${id}) ?`)) return;
   try {
     await api('/api/admin/events/' + id, { method: 'DELETE' });
     eventsCache = [];
-    toast('Evènman efase.', 'ok');
+    toast('Événement supprimé.', 'ok');
     loadEvents();
     loadStats();
   } catch (err) { if (err.message !== 'unauth') toast(err.message, 'error'); }
+}
+
+/* ═══════════ Participations aux événements ═══════════ */
+const PARTICIPANT_SCHEMA = [
+  { name:'event_title', label:'Événement', full:true },
+  { name:'participation_type', label:'Profil', type:'select', options:[['individuelle','Individuel'],['organisation','Église / organisation']] },
+  { name:'nom', label:'Nom complet' },
+  { name:'telephone', label:'Téléphone' },
+  { name:'email', label:'Courriel', type:'email' },
+  { name:'ville', label:'Ville' },
+  { name:'departement', label:'Département' },
+  { name:'organisation', label:'Église / Mission / Organisation', full:true },
+  { name:'fonction', label:'Fonction' },
+  { name:'type_participation', label:'Type de participation' }
+];
+let participantPage = 1;
+let currentParticipantId = null;
+const participantFields = document.getElementById('participantFields');
+const participantModal = document.getElementById('participantModal');
+
+async function loadParticipants(page) {
+  participantPage = page || participantPage;
+  const body = document.getElementById('participantsBody');
+  body.innerHTML = '<tr><td colspan="8" class="skeleton">Chargement…</td></tr>';
+  const params = new URLSearchParams({
+    page: participantPage,
+    per_page: 25,
+    q: document.getElementById('participantSearch').value.trim()
+  });
+  try {
+    const data = await api('/api/admin/participants?' + params.toString());
+    body.innerHTML = data.items.length ? data.items.map(item => `
+      <tr>
+        <td>${item.id}</td>
+        <td><b>${esc(item.nom)}</b></td>
+        <td>${esc(item.telephone)}</td>
+        <td>${esc(item.email)}</td>
+        <td>${esc(item.organisation)}</td>
+        <td>${esc(item.participation_type === 'organisation' ? 'Église / organisation' : 'Individuelle')}</td>
+        <td>${esc((item.created_at || '').slice(0, 16))}</td>
+        <td class="row-actions">
+          <button class="btn mini" data-participant-edit="${item.id}">Modifier</button>
+          <button class="btn danger mini" data-participant-delete="${item.id}" data-participant-name="${esc(item.nom)}">Supprimer</button>
+        </td>
+      </tr>`).join('') : '<tr><td colspan="8" class="empty">Aucune participation enregistrée.</td></tr>';
+    const from = data.total ? (data.page - 1) * data.per_page + 1 : 0;
+    const to = Math.min(data.page * data.per_page, data.total);
+    document.getElementById('participantsInfo').textContent = `${data.total} participation(s)`;
+    document.getElementById('participantsPagerInfo').textContent = `${from}–${to} sur ${data.total}`;
+    document.getElementById('participantsPrevBtn').disabled = data.page <= 1;
+    document.getElementById('participantsNextBtn').disabled = to >= data.total;
+  } catch (err) {
+    if (err.message !== 'unauth') body.innerHTML = `<tr><td colspan="8" class="empty">${esc(err.message)}</td></tr>`;
+  }
+}
+
+document.getElementById('participantSearchBtn').addEventListener('click', () => loadParticipants(1));
+document.getElementById('participantSearch').addEventListener('keydown', e => {
+  if (e.key === 'Enter') loadParticipants(1);
+});
+document.getElementById('participantsPrevBtn').addEventListener('click', () => loadParticipants(participantPage - 1));
+document.getElementById('participantsNextBtn').addEventListener('click', () => loadParticipants(participantPage + 1));
+document.getElementById('participantsBody').addEventListener('click', e => {
+  const edit = e.target.closest('[data-participant-edit]');
+  const remove = e.target.closest('[data-participant-delete]');
+  if (edit) openParticipant(Number(edit.dataset.participantEdit));
+  if (remove) removeParticipant(Number(remove.dataset.participantDelete), remove.dataset.participantName);
+});
+
+async function openParticipant(id) {
+  currentParticipantId = id || null;
+  let item = {
+    event_title: 'SOS ALO LEGLIZ — Demi-journée de jeûne et de prière',
+    participation_type: 'individuelle'
+  };
+  if (id) {
+    try {
+      item = (await api('/api/admin/participants/' + id)).item;
+    } catch (err) {
+      return toast(err.message, 'error');
+    }
+  }
+  document.getElementById('participantModalTitle').textContent =
+    id ? 'Modifier une participation n°' + id : 'Ajouter une participation';
+  buildFields(participantFields, PARTICIPANT_SCHEMA, item);
+  participantModal.classList.add('show');
+}
+
+document.getElementById('newParticipantBtn').addEventListener('click', () => openParticipant(null));
+document.getElementById('participantSaveBtn').addEventListener('click', async () => {
+  const payload = collectFields(participantFields, PARTICIPANT_SCHEMA);
+  if (!payload.nom || !payload.telephone) return toast('Le nom et le téléphone sont obligatoires.', 'error');
+  const button = document.getElementById('participantSaveBtn');
+  button.disabled = true;
+  try {
+    const path = currentParticipantId
+      ? '/api/admin/participants/' + currentParticipantId
+      : '/api/admin/participants';
+    await api(path, {
+      method: currentParticipantId ? 'PUT' : 'POST',
+      body: JSON.stringify(payload)
+    });
+    participantModal.classList.remove('show');
+    toast(currentParticipantId ? 'Participation modifiée.' : 'Participation créée.', 'ok');
+    currentParticipantId = null;
+    loadParticipants();
+    loadStats();
+  } catch (err) {
+    if (err.message !== 'unauth') toast(err.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function removeParticipant(id, name) {
+  if (!confirm(`Supprimer la participation de « ${name} » ?`)) return;
+  try {
+    await api('/api/admin/participants/' + id, { method: 'DELETE' });
+    toast('Participation supprimée.', 'ok');
+    loadParticipants();
+    loadStats();
+  } catch (err) {
+    if (err.message !== 'unauth') toast(err.message, 'error');
+  }
 }
 
 /* ═══════════ CARROUSEL ═══════════ */
 let carouselCache = [];
 async function loadCarousel() {
   const grid = document.getElementById('carouselGrid');
-  grid.innerHTML = '<div class="skeleton">Chajman…</div>';
+  grid.innerHTML = '<div class="skeleton">Chargement…</div>';
   try {
     const data = await api('/api/admin/carousel');
     carouselCache = data.items;
     if (!data.items.length) {
-      grid.innerHTML = '<div class="empty">Pa gen okenn imaj nan kawosèl la.</div>';
+      grid.innerHTML = '<div class="empty">Aucune image dans le carrousel.</div>';
     } else {
       grid.innerHTML = data.items.map((item, i) => `
         <div class="car-card ${item.actif ? '' : 'car-off'}">
           <div class="car-thumb"><img src="${esc(item.image_url)}" alt="${esc(item.titre || '')}" loading="lazy"></div>
           <div class="car-meta">
-            <b>${esc(item.titre || '(san tit)')}</b>
+            <b>${esc(item.titre || '(sans titre)')}</b>
             <small>${esc(item.image_url)}</small>
-            <span class="pill ${item.actif ? '' : 'draft'}">${item.actif ? 'Aktif' : 'Inaktif'}</span>
+            ${item.link_url ? `<small>Lien : ${esc(item.link_url)}</small>` : ''}
+            <span class="pill ${item.actif ? '' : 'draft'}">${item.actif ? 'Actif' : 'Inactif'}</span>
           </div>
           <div class="car-actions">
             <button class="btn ghost mini" data-cup="${item.id}" ${i === 0 ? 'disabled' : ''} aria-label="Monter">↑</button>
             <button class="btn ghost mini" data-cdown="${item.id}" ${i === data.items.length - 1 ? 'disabled' : ''} aria-label="Descendre">↓</button>
             <button class="btn mini" data-cedit="${item.id}">Modifier</button>
-            <button class="btn danger mini" data-cdel="${item.id}" data-titre="${esc(item.titre || '')}">Efase</button>
+            <button class="btn danger mini" data-cdel="${item.id}" data-titre="${esc(item.titre || '')}">Supprimer</button>
           </div>
         </div>`).join('');
     }
-    document.getElementById('carouselInfo').textContent = `${data.items.length} imaj`;
+    document.getElementById('carouselInfo').textContent = `${data.items.length} image(s)`;
   } catch (err) {
     if (err.message !== 'unauth') grid.innerHTML = `<div class="empty">${esc(err.message)}</div>`;
   }
@@ -903,32 +1236,54 @@ const carouselModal = document.getElementById('carouselModal');
 const carouselFields = document.getElementById('carouselFields');
 let currentCarouselId = null;
 
-async function openCarousel(id) {
+async function openCarousel(id, preselectedImageUrl = '') {
   let item = { actif: 1 };
   if (id) item = carouselCache.find(c => c.id === id) || item;
   let options;
   try {
     const data = await api('/api/admin/carousel/available');
     options = data.images.map(img => [img.image_url, img.name]);
-  } catch (err) { return toast(err.message, 'error'); }
+  } catch (err) {
+    toast(err.message, 'error');
+    return false;
+  }
+  if (preselectedImageUrl && !options.some(o => o[0] === preselectedImageUrl)) {
+    options.unshift([preselectedImageUrl, preselectedImageUrl]);
+  }
   if (item.image_url && !options.some(o => o[0] === item.image_url)) {
     options.unshift([item.image_url, item.image_url]);
   }
   const schema = [
-    { name: 'image_url', label: 'Image', type: 'select', options, full: true },
+    { name: 'image_url', label: 'Adresse de l’image (URL ou fichier)', type: 'text', full: true },
     { name: 'titre', label: 'Titre', full: true },
     { name: 'description', label: 'Description', type: 'textarea', full: true },
-    { name: 'actif', label: 'Statut', type: 'select', options: [['1', 'Aktif'], ['0', 'Inaktif']] }
+    { name: 'link_url', label: 'Lien de destination (facultatif)', type: 'text', full: true },
+    { name: 'actif', label: 'Statut', type: 'select', options: [['1', 'Actif'], ['0', 'Inactif']] }
   ];
   currentCarouselId = id || null;
-  document.getElementById('carouselModalTitle').textContent = id ? 'Modifier l\'image #' + id : 'Nouvelle image';
+  document.getElementById('carouselModalTitle').textContent = id ? 'Modifier l\'image #' + id : 'Nouvel élément du carrousel';
   buildFields(carouselFields, schema, {
-    image_url: item.image_url,
+    image_url: preselectedImageUrl || item.image_url,
     titre: item.titre,
     description: item.description,
+    link_url: item.link_url,
     actif: String(item.actif ?? 1)
   });
+  const imageField = carouselFields.querySelector('#f-image_url');
+  imageField.setAttribute('list', 'carouselImageOptions');
+  imageField.placeholder = '/images/nom.jpg ou https://…';
+  const imageOptions = document.createElement('datalist');
+  imageOptions.id = 'carouselImageOptions';
+  options.forEach(([value, label]) => {
+    const option = document.createElement('option');
+    option.value = value;
+    option.label = label;
+    imageOptions.appendChild(option);
+  });
+  carouselFields.appendChild(imageOptions);
+  carouselFields.querySelector('#f-link_url').placeholder = 'https://… ou /page';
   carouselModal.classList.add('show');
+  return true;
 }
 
 document.getElementById('newCarouselBtn').addEventListener('click', () => openCarousel(null));
@@ -938,18 +1293,19 @@ document.getElementById('carouselSaveBtn').addEventListener('click', async () =>
     image_url: (carouselFields.querySelector('#f-image_url') || {}).value || '',
     titre: (carouselFields.querySelector('#f-titre') || {}).value.trim(),
     description: (carouselFields.querySelector('#f-description') || {}).value.trim(),
+    link_url: (carouselFields.querySelector('#f-link_url') || {}).value.trim(),
     actif: (carouselFields.querySelector('#f-actif') || {}).value === '1'
   };
-  if (!payload.image_url) return toast('Imaj la obligatwa.', 'error');
+  if (!payload.image_url) return toast('L’image est obligatoire.', 'error');
   const btn = document.getElementById('carouselSaveBtn');
   btn.disabled = true;
   try {
     if (currentCarouselId) {
       await api('/api/admin/carousel/' + currentCarouselId, { method: 'PUT', body: JSON.stringify(payload) });
-      toast('Imaj aktyalize.', 'ok');
+      toast('Image modifiée.', 'ok');
     } else {
       await api('/api/admin/carousel', { method: 'POST', body: JSON.stringify(payload) });
-      toast('Imaj ajoute.', 'ok');
+      toast('Image ajoutée.', 'ok');
     }
     carouselModal.classList.remove('show');
     loadCarousel();
@@ -959,10 +1315,10 @@ document.getElementById('carouselSaveBtn').addEventListener('click', async () =>
 });
 
 async function removeCarousel(id, titre) {
-  if (!confirm(`Efase imaj "${titre || '#' + id}" la ?`)) return;
+  if (!confirm(`Supprimer l’image « ${titre || '#' + id} » ?`)) return;
   try {
     await api('/api/admin/carousel/' + id, { method: 'DELETE' });
-    toast('Imaj efase.', 'ok');
+    toast('Image supprimée.', 'ok');
     loadCarousel();
   } catch (err) { if (err.message !== 'unauth') toast(err.message, 'error'); }
 }
@@ -970,7 +1326,7 @@ async function removeCarousel(id, titre) {
 document.getElementById('carouselUploadBtn').addEventListener('click', async () => {
   const input = document.getElementById('carouselUpload');
   const file = input.files && input.files[0];
-  if (!file) return toast('Chwazi yon fichye imaj.', 'error');
+  if (!file) return toast('Sélectionnez un fichier image.', 'error');
   const btn = document.getElementById('carouselUploadBtn');
   btn.disabled = true;
   const form = new FormData();
@@ -979,15 +1335,216 @@ document.getElementById('carouselUploadBtn').addEventListener('click', async () 
     const res = await fetch('/api/admin/carousel/upload', { method: 'POST', body: form });
     if (res.status === 401) { showLogin(); throw new Error('unauth'); }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.ok === false) throw new Error(data.error || 'Erè telechajman.');
-    await api('/api/admin/carousel', { method: 'POST', body: JSON.stringify({ image_url: data.image_url, actif: true }) });
+    if (!res.ok || data.ok === false) throw new Error(data.error || 'Échec du téléversement.');
+    const modalReady = await openCarousel(null, data.image_url);
+    if (!modalReady) return;
     input.value = '';
-    toast('Imaj telechaje epi ajoute nan kawosèl la.', 'ok');
-    loadCarousel();
+    toast('Image téléversée. Ajoutez son titre et son lien de destination.', 'ok');
   } catch (err) {
     if (err.message !== 'unauth') toast(err.message, 'error');
   } finally { btn.disabled = false; }
 });
+
+/* ═══════════ Éditeur de contenu des pages ═══════════ */
+const CONTENT_PAGE_PATHS = {
+  home: '',
+  events: 'evenements.html',
+  registration: 'enregistrement.html',
+  organization: 'organigramme.html'
+};
+const CONTENT_EDITOR_SCHEMA = [
+  { name:'text_content', label:'Texte ou titre', type:'textarea', full:true },
+  { name:'alt', label:'Description ou texte alternatif', type:'textarea', full:true },
+  { name:'href', label:'Lien (URL, facultatif)', type:'url', full:true },
+  { name:'src', label:'Image (URL, facultatif)', type:'url', full:true },
+  { name:'hidden', label:'Masquer cet élément', type:'checkbox', full:true }
+];
+let currentContentItem = null;
+let contentEditorRows = [];
+
+function contentSelectorFor(element) {
+  if (element.id && /^[A-Za-z][A-Za-z0-9_-]*$/.test(element.id)) return '#' + element.id;
+  const parts = [];
+  let node = element;
+  while (node && node !== node.ownerDocument.body) {
+    const tag = node.tagName.toLowerCase();
+    const sameTag = Array.from(node.parentElement.children)
+      .filter(sibling => sibling.tagName === node.tagName);
+    parts.unshift(`${tag}:nth-of-type(${sameTag.indexOf(node) + 1})`);
+    node = node.parentElement;
+  }
+  return parts.join(' > ');
+}
+
+function contentLabel(element) {
+  if (element.tagName === 'IMG') return element.alt || element.getAttribute('src') || 'Image sans description';
+  return (element.innerText || element.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 100);
+}
+
+async function loadContentEditor() {
+  const page = document.getElementById('contentPage').value;
+  const pageUrl = CONTENT_PAGE_PATHS[page] ? '/' + CONTENT_PAGE_PATHS[page] : '/';
+  document.getElementById('contentPreviewLink').href = pageUrl;
+  const [response, data] = await Promise.all([
+    fetch(pageUrl),
+    api('/api/admin/site-content?page=' + encodeURIComponent(page))
+  ]);
+  if (!response.ok) throw new Error('Impossible de charger cette page.');
+  const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+  const saved = new Map(data.items.map(item => [item.selector, item]));
+  const elements = Array.from(doc.querySelectorAll('h1,h2,h3,h4,p,a,button,strong,em,span,small,blockquote,cite,label,img'))
+    .filter(element => !element.closest('#siteCustomContent'));
+  const candidates = elements.map(element => {
+    const selector = contentSelectorFor(element);
+    const item = saved.get(selector);
+    return {
+      id: item && item.id,
+      page,
+      selector,
+      text_content: item && item.text_content !== null ? item.text_content : (element.tagName === 'IMG' ? '' : contentLabel(element)),
+      href: item ? item.href || '' : (element.tagName === 'A' ? element.getAttribute('href') || '' : ''),
+      src: item ? item.src || '' : (element.tagName === 'IMG' ? element.getAttribute('src') || '' : ''),
+      alt: item ? item.alt || '' : (element.tagName === 'IMG' ? element.getAttribute('alt') || '' : ''),
+      hidden: item ? Boolean(item.hidden) : element.hidden,
+      label: item && item.text_content ? item.text_content : contentLabel(element),
+      tag: element.tagName.toLowerCase()
+    };
+  });
+  renderContentItems(candidates, data.items.filter(item => item.selector.startsWith('custom:')), page);
+}
+
+function refreshContentEditor() {
+  loadContentEditor().catch(err => {
+    const list = document.getElementById('contentItems');
+    list.textContent = err.message;
+    toast(err.message, 'error');
+  });
+}
+
+function renderContentItems(candidates, customItems, page) {
+  contentEditorRows = candidates.map(item => ({ ...item, custom: false }))
+    .concat(customItems.map(item => ({ ...item, page, label: item.text_content || 'Bloc sans titre', tag: 'bloc', custom: true })));
+  filterContentItems();
+}
+
+function filterContentItems() {
+  const list = document.getElementById('contentItems');
+  const query = document.getElementById('contentSearch').value.trim().toLocaleLowerCase('fr');
+  const rows = contentEditorRows.filter(item =>
+    !query || `${item.label} ${item.tag} ${item.selector}`.toLocaleLowerCase('fr').includes(query)
+  );
+  list.replaceChildren();
+  if (!rows.length) {
+    list.innerHTML = contentEditorRows.length
+      ? '<div class="empty">Aucun résultat pour cette recherche.</div>'
+      : '<div class="empty">Aucun élément de contenu trouvé sur cette page.</div>';
+    return;
+  }
+  rows.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'content-row';
+    const info = document.createElement('span');
+    const title = document.createElement('b');
+    title.textContent = `${item.tag} · ${item.label || 'Élément sans texte'}`;
+    const detail = document.createElement('small');
+    detail.textContent = item.custom ? (item.alt || item.href || 'Bloc ajouté') : item.selector;
+    info.append(title, detail);
+    const actions = document.createElement('span');
+    actions.className = 'row-actions';
+    if (item.hidden) {
+      const state = document.createElement('span');
+      state.className = 'pill draft';
+      state.textContent = 'Masqué';
+      actions.appendChild(state);
+    }
+    const edit = document.createElement('button');
+    edit.className = 'btn mini';
+    edit.textContent = 'Modifier';
+    edit.addEventListener('click', () => openContentEditor(item));
+    actions.appendChild(edit);
+    if (item.id) {
+      const remove = document.createElement('button');
+      remove.className = 'btn danger mini';
+      remove.textContent = item.custom ? 'Supprimer' : 'Réinitialiser';
+      remove.addEventListener('click', () => deleteContentItem(item));
+      actions.appendChild(remove);
+    }
+    row.append(info, actions);
+    list.appendChild(row);
+  });
+}
+
+function openContentEditor(item) {
+  currentContentItem = item;
+  const custom = item.custom === true;
+  document.getElementById('contentEditorTitle').textContent =
+    custom ? 'Modifier le bloc personnalisé' : 'Modifier un élément de la page';
+  buildFields(document.getElementById('contentEditorFields'), CONTENT_EDITOR_SCHEMA, item);
+  document.getElementById('contentEditorModal').classList.add('show');
+}
+
+document.getElementById('contentAddBtn').addEventListener('click', () => {
+  const key = window.crypto && crypto.randomUUID
+    ? crypto.randomUUID()
+    : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  openContentEditor({
+    page: document.getElementById('contentPage').value,
+    selector: 'custom:' + key,
+    text_content: '',
+    alt: '',
+    href: '',
+    src: '',
+    hidden: false,
+    custom: true
+  });
+});
+
+document.getElementById('contentEditorSaveBtn').addEventListener('click', async () => {
+  if (!currentContentItem) return;
+  const payload = Object.assign(
+    { page: currentContentItem.page, selector: currentContentItem.selector },
+    collectFields(document.getElementById('contentEditorFields'), CONTENT_EDITOR_SCHEMA)
+  );
+  if (!currentContentItem.custom && currentContentItem.tag !== 'a') delete payload.href;
+  if (!currentContentItem.custom && currentContentItem.tag !== 'img') {
+    delete payload.src;
+    delete payload.alt;
+  }
+  const button = document.getElementById('contentEditorSaveBtn');
+  button.disabled = true;
+  try {
+    const path = currentContentItem.id
+      ? '/api/admin/site-content/' + currentContentItem.id
+      : '/api/admin/site-content';
+    await api(path, {
+      method: currentContentItem.id ? 'PUT' : 'POST',
+      body: JSON.stringify(payload)
+    });
+    document.getElementById('contentEditorModal').classList.remove('show');
+    toast('Contenu enregistré.', 'ok');
+    await loadContentEditor();
+  } catch (err) {
+    if (err.message !== 'unauth') toast(err.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function deleteContentItem(item) {
+  const action = item.custom ? 'supprimer ce bloc' : 'réinitialiser cet élément';
+  if (!confirm(`Voulez-vous ${action} ?`)) return;
+  try {
+    await api('/api/admin/site-content/' + item.id, { method: 'DELETE' });
+    toast(item.custom ? 'Bloc supprimé.' : 'Élément réinitialisé.', 'ok');
+    await loadContentEditor();
+  } catch (err) {
+    if (err.message !== 'unauth') toast(err.message, 'error');
+  }
+}
+
+document.getElementById('contentPage').addEventListener('change', refreshContentEditor);
+document.getElementById('contentRefreshBtn').addEventListener('click', refreshContentEditor);
+document.getElementById('contentSearch').addEventListener('input', filterContentItems);
 
 /* ═══════════ Modals close ═══════════ */
 document.querySelectorAll('[data-close]').forEach(btn => {
@@ -1001,7 +1558,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ═══════════ Init ═══════════ */
-function loadAll() { loadStats(); loadFemol(1); loadEvents(); loadCarousel(); }
+function loadAll() { loadStats(); loadFemol(1); loadEvents(); loadParticipants(1); loadCarousel(); }
 
 (async function init() {
   try {
