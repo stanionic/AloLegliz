@@ -100,13 +100,18 @@
     .social-contact{width:min(1200px,calc(100% - 48px));margin:32px auto 0;padding:22px 24px;display:flex;align-items:center;justify-content:center;gap:18px;background:#fff;border:1px solid #eadfbf;border-radius:12px}.social-contact h2{margin:0;color:#253746;font-size:1.05rem;letter-spacing:.08em}.social-contact .contact-socials{justify-content:center}.social-contact .contact-socials a{width:42px;height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e5e4dc;border-radius:50%;background:#fff;transition:transform .2s,box-shadow .2s}.social-contact .contact-socials a:hover{background:#fff;transform:translateY(-3px);box-shadow:0 5px 14px rgba(16,43,63,.15)}.social-contact .contact-socials a:focus-visible{outline:3px solid #267a72;outline-offset:3px}.social-contact + .contact-banner{margin-top:16px}
     @media(max-width:650px){.contact-banner{width:calc(100% - 32px);margin:24px auto;padding:21px;align-items:stretch;flex-direction:column;gap:16px}.contact-banner a{align-self:flex-start;padding:14px 20px;font-size:.9rem}.social-contact{width:calc(100% - 32px);margin:24px auto 0;padding:18px 14px;gap:12px;flex-wrap:wrap}}
   </style>
+  <style>
+    .nav-links .nav-admin{display:inline-flex;align-items:center;padding:7px 10px;border:1px solid rgba(38,122,114,.45);border-radius:5px;color:var(--teal);font-weight:700;white-space:nowrap}
+    .nav-links .nav-admin:hover{background:#e8f1ed;color:var(--navy)}
+    @media(max-width:650px){.nav-links .nav-admin{justify-content:center}}
+  </style>
 </head>
 <body data-site-page="organization">
   <div class="topbar"><div class="wrap"><span>Plateforme de foi, d'unité et de service pour Haïti</span><span class="top-note"><b>Un mouvement d'unité et de salut pour Haïti</b></span></div></div>
   <header class="site-header"><nav class="nav wrap" aria-label="Navigation principale">
     <a class="brand" href="/" aria-label="ALO LEGLIZ, accueil"><img class="brand-mark" src="/images/Logo.jpeg" alt="ALO LEGLIZ logo" width="38" height="38"><span>ALO LEGLIZ</span></a>
     <button class="menu-toggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
-    <div class="nav-links" id="navLinks"><a href="/">Accueil</a><a href="/evenements.html">Événements</a><a href="/enregistrement.html">📋 FEMOL</a><a href="/organigramme.html" style="color:var(--gold);font-weight:700">Organigramme</a></div>
+    <div class="nav-links" id="navLinks"><a href="/">Accueil</a><a href="/evenements.html">Événements</a><a href="/enregistrement.html">📋 FEMOL</a><a href="/organigramme.html" style="color:var(--gold);font-weight:700">Organigramme</a><a class="nav-admin" href="/admin">Administration</a></div>
     <a class="nav-cta" href="#adhesion">Devenir membre <span aria-hidden="true">↗</span></a>
   </nav></header>
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alolegliz-v19';
+const CACHE_NAME = 'alolegliz-v20';
 const ASSETS = [
   '/',
   '/manifest.json',

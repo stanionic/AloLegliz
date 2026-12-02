@@ -56,13 +56,18 @@
     @media(max-width:850px){.tourism-grid{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:650px){.founder-grid{grid-template-columns:1fr;gap:26px}.tourism-grid{grid-template-columns:1fr}.tourism-section{margin-top:48px;padding-top:38px}.tourism-card{padding:20px}}
   </style>
+  <style>
+    .nav-links .nav-admin{display:inline-flex;align-items:center;padding:7px 10px;border:1px solid rgba(38,122,114,.45);border-radius:5px;color:var(--teal);font-weight:700;white-space:nowrap}
+    .nav-links .nav-admin:hover{background:#e8f1ed;color:var(--navy)}
+    @media(max-width:650px){.nav-links .nav-admin{justify-content:center}}
+  </style>
 </head>
 <body data-site-page="home">
   <div class="topbar"><div class="wrap"><span>Plateforme de foi, d’unité et de service pour Haïti</span><span class="top-note"><b>Un mouvement d’unité et de salut pour Haïti</b></span></div></div>
   <header class="site-header"><nav class="nav wrap" aria-label="Navigation principale">
     <a class="brand" href="#accueil" aria-label="ALO LEGLIZ, accueil"><img class="brand-mark" src="/images/Logo.jpeg" alt="ALO LEGLIZ logo" width="38" height="38"><span>ALO LEGLIZ</span></a>
     <button class="menu-toggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
-    <div class="nav-links" id="navLinks"><a href="#mouvement">Le mouvement</a><a href="#vision">Vision &amp; mission</a><a href="#histoire">Histoire</a><a href="#services">Nos espaces</a><a href="#evenements">Événements</a><a href="/evenements.html" style="color:var(--gold);font-weight:700">📅 ÉVÉNEMENTS</a><a href="#fondateur">Fondateur</a><a href="/organigramme.html">Organigramme</a></div>
+    <div class="nav-links" id="navLinks"><a href="#mouvement">Le mouvement</a><a href="#vision">Vision &amp; mission</a><a href="#histoire">Histoire</a><a href="#services">Nos espaces</a><a href="#evenements">Événements</a><a href="/evenements.html" style="color:var(--gold);font-weight:700">📅 ÉVÉNEMENTS</a><a href="#fondateur">Fondateur</a><a href="/organigramme.html">Organigramme</a><a class="nav-admin" href="/admin">Administration</a></div>
     <a class="nav-cta" href="#rejoindre">Nous rejoindre <span aria-hidden="true">↗</span></a>
   </nav></header>
 
